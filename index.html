@@ -433,8 +433,8 @@
         // 透過 Firebase AI Logic 呼叫 Gemini，網頁裡不需要放 Gemini 金鑰
         async function askGemini(payload) {
             if (!window.geminiModel) throw new Error('AI 尚未載入完成，請稍後再試');
-            // 主模型試兩次，還是忙線就換輕量模型
-            const models = [window.geminiModel, window.geminiModel, window.geminiFallbackModel];
+            // 先用快的模型，忙線就換另一個
+            const models = [window.geminiModel, window.geminiFallbackModel];
             let lastError;
             for (let i = 0; i < models.length; i++) {
                 try {
@@ -445,7 +445,7 @@
                     console.warn(`第 ${i + 1} 次呼叫失敗：`, err?.message);
                     // 只有暫時性錯誤才重試
                     if (!/\b(429|500|503|504)\b|deadline|abort|timeout/i.test(`${err?.name} ${err?.message}`)) break;
-                    if (i < models.length - 1) await new Promise(r => setTimeout(r, 1000 * 2 ** i));
+                    if (i < models.length - 1) await new Promise(r => setTimeout(r, 500));
                 }
             }
             throw lastError;
@@ -551,21 +551,6 @@
                     personaHistories.group.push({ role: 'model', parts: [{ text: reply }], personaId: memberId });
                     appendMessage('model', reply, '訪客', memberId);
                 }
-                const banterOrder = turnOrder.slice(0, 2);
-                for (const memberId of banterOrder) {
-                    showTypingIndicator(memberId);
-                    const banterReply = await callGeminiForGroupMember(
-                        memberId,
-                        `（剛剛那題「${text}」大家聊完了，現在請直接針對上面朋友的發言吐槽或接一句短話）`,
-                        currentUserName,
-                        priorReplies
-                    );
-                    removeTypingIndicator();
-                    if (!banterReply) continue;
-                    priorReplies.push({ name: PERSONAS[memberId].name, text: banterReply });
-                    personaHistories.group.push({ role: 'model', parts: [{ text: banterReply }], personaId: memberId });
-                    appendMessage('model', banterReply, '訪客', memberId);
-                }
             } else {
                 showTypingIndicator();
                 const reply = await callGeminiAPI(`（提問者姓名：${currentUserName}）\n${text}`, text, currentUserName);
@@ -665,9 +650,9 @@
                 isTokenAutoRefreshEnabled: true
             });
             const ai = getAI(app, { backend: new GoogleAIBackend() });
-            const makeModel = (model) => getGenerativeModel(ai, { model, generationConfig: { thinkingConfig: { thinkingLevel: 'LOW' } } }, { timeout: 30000 });
-            window.geminiModel = makeModel('gemini-3.8-flash');
-            window.geminiFallbackModel = makeModel('gemini-3.5-flash-lite');
+            const makeModel = (model, thinkingLevel) => getGenerativeModel(ai, { model, generationConfig: { thinkingConfig: { thinkingLevel } } }, { timeout: 15000 });
+            window.geminiModel = makeModel('gemini-3.5-flash-lite', 'MINIMAL');
+            window.geminiFallbackModel = makeModel('gemini-3.8-flash', 'LOW');
             auth = getAuth(app);
             db = getFirestore(app);
 
