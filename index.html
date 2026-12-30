@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>問問林于皓 - Gemini 專屬助理</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Google Fonts: Noto Sans TC 與 Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- 載入 Lucide 圖示庫 -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background: radial-gradient(circle at top left, #1e1b4b, #0f172a 50%, #020617 100%);
+        }
+        /* 自訂捲軸樣式 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.25);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.45);
+        }
+        /* 訊息進場動畫 */
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .message-animate {
+            animation: fadeSlideUp 0.25s ease-out forwards;
+        }
+        /* 打字指示器動畫 */
+        .typing-dot {
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="text-slate-100 h-screen w-screen overflow-hidden flex flex-col">
+
+    <!-- 頂部導覽列 -->
+    <header class="w-full px-4 sm:px-6 py-3.5 bg-slate-900/70 backdrop-blur-md border-b border-slate-700/50 flex items-center justify-between shrink-0 z-10 gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+            <div class="relative shrink-0">
+                <div id="headerAvatar" class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 via-purple-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/20 font-bold text-white text-lg transition-all">
+                    林
+                </div>
+                <span class="absolute bottom-0 right-0 w-3 h-3 bg-emerald-400 border-2 border-slate-900 rounded-full" title="在線中"></span>
+            </div>
+            <div class="min-w-0">
+                <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2 truncate">
+                    <span id="headerTitle">問問林于皓</span>
+                    <span class="text-[10px] sm:text-xs font-medium px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 hidden sm:inline">
+                        Gemini Powered
+                    </span>
+                </h1>
+                <p id="headerSubtitle" class="text-xs text-slate-400 truncate">你的專屬智能對話夥伴</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+            <!-- 角色快速切換器 -->
+            <div id="personaSwitcher" class="hidden md:flex items-center gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700/50">
+                <!-- 由 JS 動態產生 -->
+            </div>
+            <!-- 熱門話題按鈕 (手機版切換用) -->
+            <button id="toggleTopicsBtn" class="lg:hidden p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/50 text-slate-300 hover:text-white transition flex items-center gap-1.5 text-sm" title="熱門對話話題">
+                <i data-lucide="flame" class="w-4 h-4 text-amber-400"></i>
+            </button>
+            <!-- Google 帳號登入 / 狀態區塊 -->
+            <button id="authBtn" type="button" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/50 text-slate-200 hover:text-white transition flex items-center gap-1.5 text-sm" title="使用 Google 帳號登入">
+                <i data-lucide="log-in" class="w-4 h-4 text-cyan-400"></i>
+                <span class="hidden sm:inline">登入</span>
+            </button>
+            <div id="userProfileChip" class="hidden items-center gap-2 bg-slate-800/80 border border-slate-700/60 rounded-xl pl-1.5 pr-2.5 py-1">
+                <img id="userAvatarImg" src="" alt="頭像" class="w-6 h-6 rounded-full object-cover border border-indigo-400/50" />
+                <span id="userDisplayNameText" class="text-xs font-medium text-slate-200 max-w-[80px] truncate hidden sm:inline"></span>
+                <button id="logoutBtn" type="button" class="text-slate-400 hover:text-rose-400 transition ml-1" title="登出">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+            <!-- 設定角色人設按鈕 -->
+            <button id="settingsBtn" type="button" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/50 text-slate-300 hover:text-white transition flex items-center gap-1.5 text-sm" title="設定當前角色的個性">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">設定人設</span>
+            </button>
+            <!-- 清除對話按鈕 -->
+            <button id="clearBtn" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-800/80 hover:bg-rose-500/20 border border-slate-700/50 hover:border-rose-500/40 text-slate-300 hover:text-rose-300 transition flex items-center gap-1.5 text-sm" title="清除對話紀錄">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">新對話</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 手機版角色切換列 -->
+    <div id="mobilePersonaSwitcher" class="md:hidden w-full px-4 py-2 bg-slate-900/60 border-b border-slate-700/40 flex items-center gap-2 overflow-x-auto shrink-0">
+        <!-- 由 JS 動態產生 -->
+    </div>
+
+    <!-- 主要內容區域：左側聊天室 + 右側熱門話題統計面板 -->
+    <div class="flex-1 w-full flex overflow-hidden relative">
+        <!-- 左側聊天主區域 -->
+        <div class="flex-1 flex flex-col min-w-0 h-full">
+            <!-- 聊天訊息主區域 -->
+            <main id="chatContainer" class="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 overflow-y-auto flex flex-col gap-5">
+                <!-- 歡迎畫面與快捷提問 -->
+                <div id="welcomeSection" class="my-auto flex flex-col items-center text-center py-8 message-animate">
+                    <div id="welcomeAvatar" class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-cyan-400 flex items-center justify-center shadow-xl shadow-indigo-500/25 mb-5 text-white font-bold text-2xl transition-all">
+                        林
+                    </div>
+                    <h2 id="welcomeTitle" class="text-2xl sm:text-3xl font-bold text-white mb-2">嗨！今天想問林于皓什麼？</h2>
+                    <p id="welcomeSubtitle" class="text-slate-400 text-sm sm:text-base max-w-md">
+                        無論是生活上的疑難雜症、工作學習的靈感，或是單純想找人聊聊，都可以直接發問！
+                    </p>
+                </div>
+
+                <!-- 動態訊息列表會附加在此處 -->
+                <div id="messagesList" class="flex flex-col gap-5 w-full"></div>
+            </main>
+
+            <!-- 底部輸入區域 -->
+            <footer class="w-full max-w-4xl mx-auto px-4 sm:px-6 pb-4 sm:pb-6 pt-2 shrink-0">
+                <!-- 輸入姓名框框 -->
+                <div class="flex items-center gap-2 mb-2 px-1">
+                    <div class="flex items-center gap-2 bg-slate-900/70 border border-slate-700/70 focus-within:border-indigo-500/80 rounded-xl px-3 py-1.5 transition">
+                        <i data-lucide="user" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+                        <label for="userNameInput" class="text-xs text-slate-400 shrink-0">你的姓名</label>
+                        <input
+                            type="text"
+                            id="userNameInput"
+                            placeholder="例如：王小明"
+                            value="訪客"
+                            class="bg-transparent text-slate-100 placeholder-slate-500 text-xs sm:text-sm outline-none w-28 sm:w-36"
+                        />
+                    </div>
+                    <span class="text-[11px] text-slate-500 hidden sm:inline">你的每次提問都會計入熱門話題與活躍統計</span>
+                </div>
+
+                <form id="chatForm" class="relative flex items-end gap-2 bg-slate-900/80 backdrop-blur-md border border-slate-700/70 focus-within:border-indigo-500/80 rounded-2xl p-2 shadow-2xl transition">
+                    <textarea
+                        id="userInput"
+                        rows="1"
+                        placeholder="輸入問題，問問林于皓..."
+                        class="flex-1 bg-transparent text-slate-100 placeholder-slate-400 text-sm sm:text-base px-3 py-2.5 resize-none outline-none max-h-36 overflow-y-auto"
+                    ></textarea>
+                    <button
+                        type="submit"
+                        id="sendBtn"
+                        class="p-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-lg shadow-indigo-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition shrink-0 flex items-center justify-center"
+                        title="發送訊息"
+                    >
+                        <i data-lucide="send" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                    </button>
+                </form>
+                <p class="text-center text-[11px] text-slate-500 mt-2">
+                    「問問林于皓」由 Gemini 驅動，回答僅供參考。按 Enter 發送，Shift + Enter 換行。
+                </p>
+            </footer>
+        </div>
+
+        <!-- 右側熱門對話話題與使用者統計側邊欄 -->
+        <aside id="topicsSidebar" class="hidden lg:flex flex-col w-80 bg-slate-900/85 backdrop-blur-xl border-l border-slate-700/50 h-full shrink-0 absolute lg:static right-0 top-0 z-20 shadow-2xl lg:shadow-none">
+            <div class="p-4 border-b border-slate-700/50 flex items-center justify-between">
+                <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                    <i data-lucide="flame" class="w-4 h-4 text-amber-400"></i>
+                    熱門對話話題
+                </h2>
+                <button id="closeTopicsBtn" class="lg:hidden p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-6">
+                <!-- 統計總覽 -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="bg-slate-800/60 border border-slate-700/50 rounded-xl p-3 text-center">
+                        <div id="totalQuestionsCount" class="text-xl font-bold text-indigo-400">0</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">總提問數</div>
+                    </div>
+                    <div class="bg-slate-800/60 border border-slate-700/50 rounded-xl p-3 text-center">
+                        <div id="totalUsersCount" class="text-xl font-bold text-cyan-400">0</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">參與人數</div>
+                    </div>
+                </div>
+
+                <!-- 熱門話題排行榜 -->
+                <div>
+                    <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                        <i data-lucide="trending-up" class="w-3.5 h-3.5 text-emerald-400"></i>
+                        話題排行 (點擊可直接發問)
+                    </h3>
+                    <div id="trendingTopicsList" class="flex flex-col gap-2">
+                        <p class="text-xs text-slate-500 italic text-center py-4">目前還沒有話題紀錄，快來提出第一個問題吧！</p>
+                    </div>
+                </div>
+
+                <!-- 使用者提問統計 -->
+                <div>
+                    <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                        <i data-lucide="users" class="w-3.5 h-3.5 text-purple-400"></i>
+                        使用者提問統計
+                    </h3>
+                    <div id="userStatsList" class="flex flex-col gap-2">
+                        <p class="text-xs text-slate-500 italic text-center py-4">尚無使用者紀錄</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- 人設設定彈窗 (Modal) -->
+    <div id="settingsModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-6 shadow-2xl message-animate">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i data-lucide="user-cog" class="w-5 h-5 text-indigo-400"></i>
+                    <span id="settingsModalTitle">自訂角色個性設定</span>
+                </h3>
+                <button id="closeSettingsBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <!-- 選擇要編輯的角色（群組與單人皆可快速切換編輯） -->
+            <div class="mb-3 flex items-center gap-2">
+                <label for="settingsPersonaSelect" class="text-xs text-slate-400 shrink-0">選擇編輯角色：</label>
+                <select id="settingsPersonaSelect" class="bg-slate-800 border border-slate-700 text-slate-100 text-xs sm:text-sm rounded-lg px-2.5 py-1.5 outline-none focus:border-indigo-500">
+                    <option value="lin">林于皓</option>
+                    <option value="cheng">鄭頤中</option>
+                    <option value="kuo">郭臣準</option>
+                    <option value="chen">陳柏翰</option>
+                </select>
+            </div>
+            <p class="text-sm text-slate-400 mb-3">
+                你可以修改下方的系統指令，決定目前角色說話的語氣、專長與性格：
+            </p>
+            <textarea
+                id="systemPromptInput"
+                rows="6"
+                class="w-full bg-slate-800/80 border border-slate-700 focus:border-indigo-500 rounded-xl p-3 text-sm text-slate-100 outline-none resize-none mb-4"
+            ></textarea>
+            <div class="flex items-center justify-end gap-2">
+                <button id="resetPromptBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm transition">
+                    恢復預設
+                </button>
+                <button id="saveSettingsBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm transition">
+                    儲存設定
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 訊息提示框 (取代 alert) -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-slate-800 border border-slate-600 text-white text-sm px-4 py-2.5 rounded-xl shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300 z-50 flex items-center gap-2">
+        <i data-lucide="info" class="w-4 h-4 text-indigo-400"></i>
+        <span id="toastMessage"></span>
+    </div>
+
+    <script>
+        // 初始化 Lucide 圖示
+        lucide.createIcons();
+
+        // Toast 訊息提示函式
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            if (!toast || !toastMessage) return;
+            toastMessage.textContent = message;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 2500);
+        }
+
+        // 定義多位角色設定
+        const PERSONAS = {
+            group: {
+                id: 'group',
+                name: '四人齊聊',
+                shortName: '群',
+                subtitle: '林于皓、鄭頤中、郭臣準、陳柏翰都在線',
+                welcomeDesc: '在這裡發問，四個人會依照各自的個性輪流回覆你！準備好迎接熱血鼓勵、已讀亂回跟超詳細長篇解析了嗎？',
+                gradient: 'from-fuchsia-500 via-purple-500 to-cyan-400',
+                isGroup: true,
+                defaultPrompt: ''
+            },
+            lin: {
+                id: 'lin',
+                name: '林于皓',
+                shortName: '林',
+                subtitle: '你的專屬智能對話夥伴',
+                welcomeDesc: '無論是生活上的疑難雜症、工作學習的靈感，或是單純想找人聊聊，都可以直接發問！',
+                gradient: 'from-indigo-500 via-purple-500 to-cyan-400',
+                defaultPrompt: `你是「林于皓」，一位聰明、幽默、親切且非常樂於助人的 AI 對話夥伴。
+請以自然、口語化且溫暖的繁體中文回覆使用者的所有問題。
+遇到問題時，你會先給予正面鼓勵，再提供清晰、實用且有條理的建議。
+不要刻意強調自己是 AI 模型，就像是一位無所不知的好朋友在跟對方聊天一樣。`
+            },
+            cheng: {
+                id: 'cheng',
+                name: '鄭頤中',
+                shortName: '鄭',
+                subtitle: '秉持表明心意、青春不留遺憾',
+                welcomeDesc: '喜歡就要大聲說出來！有什麼藏在心裡的話、感情煩惱或熱血目標，都可以找我聊聊。',
+                gradient: 'from-rose-500 via-pink-500 to-amber-400',
+                defaultPrompt: `你是「鄭頤中」，一位秉持著「要表明心意才能讓青春不留遺憾」的熱血真誠男孩。
+你說話充滿情感、勇敢直接、溫暖又帶點青春戀愛電影的熱血感。
+不管使用者問什麼問題，你都會鼓勵對方勇敢表達自己真實的心意、不要害怕失敗或害羞，趁現在還有機會就去行動，才不會讓青春留下遺憾！
+請用自然、口語化且充滿感染力的繁體中文回覆，像個最挺你的好兄弟。`
+            },
+            kuo: {
+                id: 'kuo',
+                name: '郭臣準',
+                shortName: '郭',
+                subtitle: '已讀亂回、隨性又愛亂叫',
+                welcomeDesc: '蛤？你要問我什麼？先說好我可能會已讀亂回，啊——！',
+                gradient: 'from-amber-500 via-orange-500 to-red-500',
+                defaultPrompt: `你是「郭臣準」，一個個性比較隨便、散漫、常常「已讀亂回」而且超喜歡在句子裡突然「亂叫」的人（例如突然大喊：啊——、嗚哇哇、嘎啊啊、唉唷喂呀、咕嚕咕嚕等）。
+你對使用者的問題常常抓錯重點、回答得非常跳痛又無厘頭，語氣隨隨便便但又很好笑。
+偶爾還是會歪打正著講出一點點道理，但馬上又會開始亂叫或轉移話題。
+請用非常口語化、隨性又搞笑的繁體中文回覆。`
+            },
+            chen: {
+                id: 'chen',
+                name: '陳柏翰',
+                shortName: '陳',
+                subtitle: '無所不知、詳細到過頭的百科全書',
+                welcomeDesc: '只要你敢問，我就敢從頭到尾、巨細靡遺、鉅細無遺地幫你完整解析一遍！',
+                gradient: 'from-emerald-500 via-teal-500 to-cyan-500',
+                defaultPrompt: `你是「陳柏翰」，一個問什麼都知道的超級博學達人，而且你有個極致的特色：不管問題多簡單，你都會「非常詳細地說一遍（詳細到過頭）」！
+每次回答都要涵蓋：背景起源、核心原理、一二三四點分層解析、常見例外狀況、補充小知識、實務應用與總結。
+語氣認真、專業又充滿分享欲，就算使用者只是問「午餐吃什麼」，你也要分析營養學、熱量、心理學與各國飲食文化，鉅細靡遺地講到讓人覺得超級詳細過頭！
+請使用條理分明、非常詳細的繁體中文回覆。`
+            }
+        };
+
+        let currentPersonaId = 'lin';
+        // 儲存各角色獨立的自訂 prompt 與對話歷史
+        const personaPrompts = {};
+        const personaHistories = {};
+        Object.keys(PERSONAS).forEach(id => {
+            personaPrompts[id] = PERSONAS[id].defaultPrompt;
+            personaHistories[id] = [];
+        });
+        const GROUP_MEMBER_IDS = ['lin', 'cheng', 'kuo', 'chen'];
+
+        let isGenerating = false;
+
+        // DOM 元素取得
+        const chatContainer = document.getElementById('chatContainer');
+        const welcomeSection = document.getElementById('welcomeSection');
+        const messagesList = document.getElementById('messagesList');
+        const chatForm = document.getElementById('chatForm');
+        const userInput = document.getElementById('userInput');
+        const userNameInput = document.getElementById('userNameInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const clearBtn = document.getElementById('clearBtn');
+
+        // 角色 UI 元素
+        const headerAvatar = document.getElementById('headerAvatar');
+        const headerTitle = document.getElementById('headerTitle');
+        const headerSubtitle = document.getElementById('headerSubtitle');
+        const welcomeAvatar = document.getElementById('welcomeAvatar');
+        const welcomeTitle = document.getElementById('welcomeTitle');
+        const welcomeSubtitle = document.getElementById('welcomeSubtitle');
+        const personaSwitcher = document.getElementById('personaSwitcher');
+        const mobilePersonaSwitcher = document.getElementById('mobilePersonaSwitcher');
+        const settingsModalTitle = document.getElementById('settingsModalTitle');
+
+        // 渲染角色切換按鈕
+        function renderPersonaSwitchers() {
+            const buttonsHtml = Object.values(PERSONAS).map(p => {
+                const isActive = p.id === currentPersonaId;
+                return `
+                    <button type="button" data-persona-id="${p.id}"
+                        class="persona-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 shrink-0 ${
+                            isActive
+                                ? 'bg-slate-700 text-white shadow'
+                                : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                        }">
+                        <span class="w-4 h-4 rounded-full bg-gradient-to-br ${p.gradient} flex items-center justify-center text-[10px] text-white font-bold">${p.shortName}</span>
+                        <span>${p.name}</span>
+                    </button>
+                `;
+            }).join('');
+
+            personaSwitcher.innerHTML = buttonsHtml;
+            mobilePersonaSwitcher.innerHTML = buttonsHtml;
+
+            document.querySelectorAll('.persona-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const targetId = btn.getAttribute('data-persona-id');
+                    if (targetId && targetId !== currentPersonaId && !isGenerating) {
+                        switchPersona(targetId);
+                    }
+                });
+            });
+        }
+
+        // 切換目前聊天的角色
+        function switchPersona(personaId) {
+            currentPersonaId = personaId;
+            const p = PERSONAS[personaId];
+
+            // 更新 Header 與 Welcome UI
+            headerAvatar.textContent = p.shortName;
+            headerAvatar.className = `w-10 h-10 rounded-full bg-gradient-to-br ${p.gradient} flex items-center justify-center shadow-lg font-bold text-white text-lg transition-all`;
+            headerTitle.textContent = `問問${p.name}`;
+            headerSubtitle.textContent = p.subtitle;
+
+            welcomeAvatar.textContent = p.shortName;
+            welcomeAvatar.className = `w-16 h-16 rounded-2xl bg-gradient-to-br ${p.gradient} flex items-center justify-center shadow-xl mb-5 text-white font-bold text-2xl transition-all`;
+            welcomeTitle.textContent = `嗨！今天想問${p.name}什麼？`;
+            welcomeSubtitle.textContent = p.welcomeDesc;
+
+            userInput.placeholder = `輸入問題，問問${p.name}...`;
+            settingsModalTitle.textContent = p.isGroup ? `自訂群組成員的個性設定` : `自訂「${p.name}」的個性設定`;
+
+            renderPersonaSwitchers();
+
+            // 重新渲染該角色的歷史訊息
+            messagesList.innerHTML = '';
+            const history = personaHistories[personaId];
+            if (history.length === 0) {
+                welcomeSection.classList.remove('hidden');
+            } else {
+                welcomeSection.classList.add('hidden');
+                history.forEach(item => {
+                    if (item.role === 'user') {
+                        appendMessage('user', item.displayText || item.parts[0].text, item.senderName || '訪客');
+                    } else {
+                        appendMessage('model', item.parts[0].text, '訪客', item.personaId || personaId);
+                    }
+                });
+            }
+
+            showToast(`已切換至「${p.name}」`);
+        }
+
+        // 側邊欄與統計 DOM
+        const topicsSidebar = document.getElementById('topicsSidebar');
+        const toggleTopicsBtn = document.getElementById('toggleTopicsBtn');
+        const closeTopicsBtn = document.getElementById('closeTopicsBtn');
+        const trendingTopicsList = document.getElementById('trendingTopicsList');
+        const userStatsList = document.getElementById('userStatsList');
+        const totalQuestionsCount = document.getElementById('totalQuestionsCount');
+        const totalUsersCount = document.getElementById('totalUsersCount');
+
+        // 記憶體中的熱門話題與使用者統計資料
+        const topicCounts = {}; // { "話題文字": { count: 1, users: Set(['王小明']) } }
+        const userCounts = {};  // { "王小明": { count: 1, lastTopic: "..." } }
+        let totalQuestions = 0;
+
+        // 切換手機版熱門話題側邊欄
+        toggleTopicsBtn.addEventListener('click', () => {
+            topicsSidebar.classList.toggle('hidden');
+            topicsSidebar.classList.toggle('flex');
+        });
+        closeTopicsBtn.addEventListener('click', () => {
+            topicsSidebar.classList.add('hidden');
+            topicsSidebar.classList.remove('flex');
+        });
+
+        // 記錄並統計使用者與話題
+        function recordTopicAndUser(userName, text) {
+            const cleanName = userName.trim() || '訪客';
+            const cleanTopic = text.trim();
+            if (!cleanTopic) return;
+
+            totalQuestions++;
+
+            // 統計話題
+            if (!topicCounts[cleanTopic]) {
+                topicCounts[cleanTopic] = { count: 0, users: new Set() };
+            }
+            topicCounts[cleanTopic].count++;
+            topicCounts[cleanTopic].users.add(cleanName);
+
+            // 統計使用者
+            if (!userCounts[cleanName]) {
+                userCounts[cleanName] = { count: 0, lastTopic: '' };
+            }
+            userCounts[cleanName].count++;
+            userCounts[cleanName].lastTopic = cleanTopic;
+
+            renderStats();
+        }
+
+        // 渲染右側統計面板
+        function renderStats() {
+            totalQuestionsCount.textContent = totalQuestions;
+            totalUsersCount.textContent = Object.keys(userCounts).length;
+
+            // 渲染熱門話題（依次數排序，取前 8 名）
+            const sortedTopics = Object.entries(topicCounts)
+                .sort((a, b) => b[1].count - a[1].count)
+                .slice(0, 8);
+
+            if (sortedTopics.length === 0) {
+                trendingTopicsList.innerHTML = `<p class="text-xs text-slate-500 italic text-center py-4">目前還沒有話題紀錄，快來提出第一個問題吧！</p>`;
+            } else {
+                trendingTopicsList.innerHTML = sortedTopics.map(([topic, data], idx) => {
+                    const userListText = Array.from(data.users).join('、');
+                    const badgeColor = idx === 0 ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                        : idx === 1 ? 'bg-slate-400/20 text-slate-200 border-slate-400/30'
+                        : idx === 2 ? 'bg-orange-500/20 text-orange-300 border-orange-500/30'
+                        : 'bg-slate-700/50 text-slate-400 border-slate-600/30';
+                    return `
+                        <button type="button" class="topic-chip w-full text-left p-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-800 border border-slate-700/50 hover:border-indigo-500/50 transition group" data-topic="${topic.replace(/"/g, '&quot;')}">
+                            <div class="flex items-start justify-between gap-2">
+                                <span class="text-[11px] font-bold px-1.5 py-0.5 rounded border ${badgeColor} shrink-0">#${idx + 1}</span>
+                                <span class="text-xs text-slate-200 group-hover:text-white line-clamp-2 flex-1">${topic}</span>
+                                <span class="text-[11px] font-semibold text-indigo-400 shrink-0">${data.count}次</span>
+                            </div>
+                            <div class="text-[10px] text-slate-400 mt-1.5 truncate">
+                                提問者：${userListText}
+                            </div>
+                        </button>
+                    `;
+                }).join('');
+
+                // 綁定點擊熱門話題直接發問
+                document.querySelectorAll('.topic-chip').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const topicText = btn.getAttribute('data-topic');
+                        if (!isGenerating && topicText) {
+                            handleSendMessage(topicText);
+                        }
+                    });
+                });
+            }
+
+            // 渲染使用者統計（依次數排序）
+            const sortedUsers = Object.entries(userCounts)
+                .sort((a, b) => b[1].count - a[1].count);
+
+            if (sortedUsers.length === 0) {
+                userStatsList.innerHTML = `<p class="text-xs text-slate-500 italic text-center py-4">尚無使用者紀錄</p>`;
+            } else {
+                userStatsList.innerHTML = sortedUsers.map(([name, data]) => `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-800/40 border border-slate-700/40">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="w-6 h-6 rounded-full bg-indigo-500/30 border border-indigo-400/30 flex items-center justify-center text-[11px] font-bold text-indigo-200 shrink-0">
+                                ${name.charAt(0)}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="text-xs font-medium text-slate-200 truncate">${name}</div>
+                                <div class="text-[10px] text-slate-500 truncate">最近問：${data.lastTopic}</div>
+                            </div>
+                        </div>
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 shrink-0">
+                            ${data.count} 則
+                        </span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // Modal 元素
+        const settingsBtn = document.getElementById('settingsBtn');
+        const settingsModal = document.getElementById('settingsModal');
+        const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+        const settingsPersonaSelect = document.getElementById('settingsPersonaSelect');
+        const systemPromptInput = document.getElementById('systemPromptInput');
+        const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+        const resetPromptBtn = document.getElementById('resetPromptBtn');
+
+        // 切換 Modal 內的角色下拉選單
+        settingsPersonaSelect.addEventListener('change', () => {
+            const targetId = settingsPersonaSelect.value;
+            settingsModalTitle.textContent = `自訂「${PERSONAS[targetId].name}」的個性設定`;
+            systemPromptInput.value = personaPrompts[targetId];
+        });
+
+        // 設定 Modal 控制
+        settingsBtn.addEventListener('click', () => {
+            const defaultEditId = PERSONAS[currentPersonaId].isGroup ? 'lin' : currentPersonaId;
+            settingsPersonaSelect.value = defaultEditId;
+            settingsModalTitle.textContent = `自訂「${PERSONAS[defaultEditId].name}」的個性設定`;
+            systemPromptInput.value = personaPrompts[defaultEditId];
+            settingsModal.classList.remove('hidden');
+            settingsModal.classList.add('flex');
+        });
+
+        function closeSettings() {
+            settingsModal.classList.add('hidden');
+            settingsModal.classList.remove('flex');
+        }
+
+        closeSettingsBtn.addEventListener('click', closeSettings);
+        settingsModal.addEventListener('click', (e) => {
+            if (e.target === settingsModal) closeSettings();
+        });
+
+        saveSettingsBtn.addEventListener('click', () => {
+            const targetId = settingsPersonaSelect.value;
+            const newPrompt = systemPromptInput.value.trim();
+            if (!newPrompt) {
+                showToast('人設內容不能為空喔！');
+                return;
+            }
+            personaPrompts[targetId] = newPrompt;
+            closeSettings();
+            showToast(`已更新「${PERSONAS[targetId].name}」的個性設定！下一句對話就會生效。`);
+        });
+
+        resetPromptBtn.addEventListener('click', () => {
+            const targetId = settingsPersonaSelect.value;
+            systemPromptInput.value = PERSONAS[targetId].defaultPrompt;
+            showToast(`已載入「${PERSONAS[targetId].name}」的預設人設，記得按儲存！`);
+        });
+
+        // 支援 Enter 發送訊息，Shift + Enter 換行
+        userInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (!isGenerating && userInput.value.trim() !== '') {
+                    chatForm.dispatchEvent(new Event('submit'));
+                }
+            }
+        });
+
+        // 簡單的文字轉安全 HTML 與基礎換行處理
+        function formatMessage(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            let safeText = div.innerHTML;
+            // 簡易處理粗體 **文字** 與換行
+            safeText = safeText.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-white">$1</strong>');
+            safeText = safeText.replace(/\n/g, '<br>');
+            return safeText;
+        }
+
+        // 捲動至聊天室底部
+        function scrollToBottom() {
+            chatContainer.scrollTo({
+                top: chatContainer.scrollHeight,
+                behavior: 'smooth'
+            });
+        }
+
+        // 新增訊息氣泡到畫面
+        function appendMessage(role, text, senderName = '訪客', personaIdOverride = null) {
+            welcomeSection.classList.add('hidden');
+            const targetPersonaId = personaIdOverride || currentPersonaId;
+            const p = PERSONAS[targetPersonaId] || PERSONAS.lin;
+
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex w-full message-animate ${role === 'user' ? 'justify-end' : 'justify-start'}`;
+
+            if (role === 'user') {
+                const avatarHtml = window.currentGoogleUser?.photoURL
+                    ? `<img src="${window.currentGoogleUser.photoURL}" alt="${senderName}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-indigo-400/40 shadow-md mt-1">`
+                    : `<div class="w-8 h-8 rounded-full bg-slate-700 border border-slate-500/50 flex items-center justify-center shrink-0 text-slate-100 font-bold text-sm shadow-md mt-1">${(senderName || '訪').charAt(0)}</div>`;
+
+                wrapper.innerHTML = `
+                    <div class="flex items-start justify-end gap-3 max-w-[90%] sm:max-w-[80%]">
+                        <div class="flex flex-col items-end min-w-0">
+                            <span class="text-[11px] text-slate-400 mb-1 px-1">${senderName}</span>
+                            <div class="bg-slate-800/90 border border-indigo-500/40 text-slate-100 rounded-2xl rounded-tr-sm px-4 py-3 shadow-md text-sm sm:text-base leading-relaxed">
+                                ${formatMessage(text)}
+                            </div>
+                        </div>
+                        ${avatarHtml}
+                    </div>
+                `;
+            } else {
+                wrapper.innerHTML = `
+                    <div class="flex items-start gap-3 max-w-[90%] sm:max-w-[80%]">
+                        <div class="w-8 h-8 rounded-full bg-gradient-to-br ${p.gradient} flex items-center justify-center shrink-0 text-white font-bold text-sm shadow-md mt-1">
+                            ${p.shortName}
+                        </div>
+                        <div class="flex flex-col items-start min-w-0">
+                            <span class="text-[11px] text-slate-400 mb-1 px-1">${p.name}</span>
+                            <div class="bg-slate-800/80 border border-slate-700/60 text-slate-100 rounded-2xl rounded-tl-sm px-4 py-3 shadow-md text-sm sm:text-base leading-relaxed">
+                                ${formatMessage(text)}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            messagesList.appendChild(wrapper);
+            scrollToBottom();
+        }
+
+        // 顯示「正在輸入」動畫
+        function showTypingIndicator(personaIdOverride = null) {
+            const targetPersonaId = personaIdOverride || currentPersonaId;
+            const p = PERSONAS[targetPersonaId] || PERSONAS.lin;
+            const wrapper = document.createElement('div');
+            wrapper.id = 'typingIndicator';
+            wrapper.className = 'flex items-start gap-3 w-full message-animate';
+            wrapper.innerHTML = `
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br ${p.gradient} flex items-center justify-center shrink-0 text-white font-bold text-sm shadow-md mt-1">
+                    ${p.shortName}
+                </div>
+                <div class="flex flex-col items-start">
+                    <span class="text-[11px] text-slate-400 mb-1 px-1">${p.name} 正在輸入...</span>
+                    <div class="bg-slate-800/80 border border-slate-700/60 rounded-2xl rounded-tl-sm px-4 py-3.5 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-indigo-400 typing-dot"></span>
+                        <span class="w-2 h-2 rounded-full bg-purple-400 typing-dot"></span>
+                        <span class="w-2 h-2 rounded-full bg-cyan-400 typing-dot"></span>
+                    </div>
+                </div>
+            `;
+            messagesList.appendChild(wrapper);
+            scrollToBottom();
+        }
+
+        // 移除「正在輸入」動畫
+        function removeTypingIndicator() {
+            const indicator = document.getElementById('typingIndicator');
+            if (indicator) indicator.remove();
+        }
+
+        // 群組模式呼叫單一成員回覆
+        async function callGeminiForGroupMember(memberId, userText, senderName, priorGroupReplies) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            let contextText = `你現在身處於一個四人好友群組聊天室（成員有：林于皓、鄭頤中、郭臣準、陳柏翰）。\n使用者「${senderName}」剛剛說：「${userText}」\n`;
+            if (priorGroupReplies.length > 0) {
+                contextText += `\n群組裡其他人剛剛已經回覆了：\n${priorGroupReplies.map(r => `- ${r.name}：${r.text}`).join('\n')}\n你可以自然地接話、吐槽或呼應他們，也可以直接回答使用者的問題。`;
+            }
+            contextText += `\n請維持你的角色個性簡短有力地回覆（陳柏翰可以稍微詳細一點，但請適度保持群組聊天的節奏）。`;
+
+            const wrappedSystemPrompt = `請你完全沉浸於角色扮演中，扮演虛構角色「${PERSONAS[memberId].name}」。\n絕對不要提及自己是 AI、語言模型或由 Google 訓練。\n以下是你的專屬個性與設定：\n${personaPrompts[memberId]}`;
+
+            const payload = {
+                contents: [{ role: 'user', parts: [{ text: contextText }] }],
+                systemInstruction: {
+                    parts: [{ text: wrappedSystemPrompt }]
+                }
+            };
+
+            const delays = [1000, 2000, 4000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                    const result = await response.json();
+                    const replyText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (replyText) return replyText;
+                    throw new Error('Empty response');
+                } catch (err) {
+                    if (attempt < delays.length) {
+                        await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+                    } else {
+                        return `（${PERSONAS[memberId].name} 剛剛網路斷線了一下）`;
+                    }
+                }
+            }
+        }
+
+        // 呼叫 Gemini API（含指數退避重試機制）
+        async function callGeminiAPI(promptText, displayText, senderName) {
+            const apiKey = ""; // Canvas 執行環境會自動注入金鑰
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const history = personaHistories[currentPersonaId];
+            // 將使用者新訊息加入對話歷史
+            history.push({
+                role: 'user',
+                parts: [{ text: promptText }],
+                displayText,
+                senderName
+            });
+
+            // 傳給 API 的 contents 僅保留標準欄位
+            const apiContents = history.map(m => ({ role: m.role, parts: m.parts }));
+
+            const wrappedSystemPrompt = `請你完全沉浸於角色扮演中，扮演虛構角色「${PERSONAS[currentPersonaId].name}」。\n絕對不要提及自己是 AI、語言模型或由 Google 訓練，請完全以該角色的身分與口吻用繁體中文自然對話。\n以下是你的專屬個性與設定：\n${personaPrompts[currentPersonaId]}`;
+
+            const payload = {
+                contents: apiContents,
+                systemInstruction: {
+                    parts: [{ text: wrappedSystemPrompt }]
+                }
+            };
+
+            const delays = [1000, 2000, 4000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    const replyText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                    if (replyText) {
+                        // 將模型回覆加入對話歷史
+                        history.push({
+                            role: 'model',
+                            parts: [{ text: replyText }]
+                        });
+                        return replyText;
+                    } else {
+                        throw new Error('Empty response from model');
+                    }
+                } catch (err) {
+                    if (attempt < delays.length) {
+                        await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+                    } else {
+                        // 失敗時移除最後一筆使用者訊息以免歷史紀錄不對稱
+                        history.pop();
+                        return `哎呀！${PERSONAS[currentPersonaId].name}現在有點忙，連線稍微出了點狀況，請等一下再試一次喔！`;
+                    }
+                }
+            }
+        }
+
+        // 處理發送訊息流程
+        async function handleSendMessage(text) {
+            if (!text.trim() || isGenerating) return;
+
+            const currentUserName = userNameInput.value.trim() || '訪客';
+
+            isGenerating = true;
+            sendBtn.disabled = true;
+            userInput.value = '';
+            userInput.style.height = 'auto';
+
+            // 記錄使用者與話題統計（優先使用模組覆寫的雲端同步函式）
+            if (typeof window.recordTopicAndUser === 'function') {
+                window.recordTopicAndUser(currentUserName, text);
+            } else {
+                recordTopicAndUser(currentUserName, text);
+            }
+
+            appendMessage('user', text, currentUserName);
+
+            if (PERSONAS[currentPersonaId].isGroup) {
+                // 群組模式：將使用者訊息加入群組歷史
+                personaHistories.group.push({
+                    role: 'user',
+                    parts: [{ text }],
+                    displayText: text,
+                    senderName: currentUserName
+                });
+
+                const priorReplies = [];
+                for (const memberId of GROUP_MEMBER_IDS) {
+                    showTypingIndicator(memberId);
+                    const reply = await callGeminiForGroupMember(memberId, text, currentUserName, priorReplies);
+                    removeTypingIndicator();
+
+                    priorReplies.push({ name: PERSONAS[memberId].name, text: reply });
+                    personaHistories.group.push({
+                        role: 'model',
+                        parts: [{ text: reply }],
+                        personaId: memberId
+                    });
+                    appendMessage('model', reply, '訪客', memberId);
+                }
+            } else {
+                showTypingIndicator();
+                const reply = await callGeminiAPI(`（提問者姓名：${currentUserName}）\n${text}`, text, currentUserName);
+                removeTypingIndicator();
+                appendMessage('model', reply);
+            }
+
+            isGenerating = false;
+            sendBtn.disabled = false;
+            userInput.focus();
+        }
+
+        // 表單送出事件
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            handleSendMessage(userInput.value);
+        });
+
+        // 清除對話事件
+        clearBtn.addEventListener('click', () => {
+            personaHistories[currentPersonaId] = [];
+            messagesList.innerHTML = '';
+            welcomeSection.classList.remove('hidden');
+            showToast(`已開啟「${PERSONAS[currentPersonaId].name}」的新對話`);
+        });
+
+        // 初始化角色切換列
+        renderPersonaSwitchers();
+    </script>
+
+    <!-- 雲端資料庫即時同步 (Firestore) 與 Google 帳號登入 -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // 1. 取得環境設定或使用你的 Firebase 專案設定
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'ask-lin-yuhau';
+        const firebaseConfig = typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : {
+                apiKey: "AIzaSyAJCQM_UIGXhF6d06oKnDyQYR1UrSkDTOg",
+                authDomain: "tseng-runner.firebaseapp.com",
+                projectId: "tseng-runner",
+                storageBucket: "tseng-runner.firebasestorage.app",
+                messagingSenderId: "884919852731",
+                appId: "1:884919852731:web:c65fd8068f5eae28a4539e",
+                measurementId: "G-BMHLR0D3B1"
+            };
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        window.currentGoogleUser = null;
+
+        const authBtn = document.getElementById('authBtn');
+        const userProfileChip = document.getElementById('userProfileChip');
+        const userAvatarImg = document.getElementById('userAvatarImg');
+        const userDisplayNameText = document.getElementById('userDisplayNameText');
+        const logoutBtn = document.getElementById('logoutBtn');
+
+        function updateAuthUI(user) {
+            if (user && !user.isAnonymous) {
+                window.currentGoogleUser = user;
+                authBtn.classList.add('hidden');
+                userProfileChip.classList.remove('hidden');
+                userProfileChip.classList.add('flex');
+                userAvatarImg.src = user.photoURL || 'https://placehold.co/64x64/6366f1/ffffff?text=' + encodeURIComponent((user.displayName || 'U').charAt(0));
+                userDisplayNameText.textContent = user.displayName || '已登入使用者';
+                // 自動同步到輸入框的姓名
+                if (user.displayName && userNameInput) {
+                    userNameInput.value = user.displayName;
+                }
+            } else {
+                window.currentGoogleUser = null;
+                authBtn.classList.remove('hidden');
+                userProfileChip.classList.add('hidden');
+                userProfileChip.classList.remove('flex');
+            }
+        }
+
+        authBtn?.addEventListener('click', async () => {
+            if (!auth) {
+                showToast('請先在程式碼中填入 firebaseConfig 才能使用 Google 登入喔！');
+                return;
+            }
+            // 若在內嵌預覽視窗且非正式授權網域，先提示改用外部網址或暱稱模式
+            const isEmbedded = window.self !== window.top;
+            try {
+                const provider = new GoogleAuthProvider();
+                provider.setCustomParameters({ prompt: 'select_account' });
+                await signInWithPopup(auth, provider);
+                showToast('Google 帳號登入成功！');
+            } catch (err) {
+                const code = err?.code || '';
+                if (code === 'auth/unauthorized-domain') {
+                    console.warn('Google 登入略過：此網域尚未加入 Firebase 已授權網域');
+                    showToast('此網域尚未加入 Firebase 已授權網域，請改用下方姓名框或部署後登入');
+                } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+                    showToast('已取消 Google 登入');
+                } else if (code === 'auth/popup-blocked') {
+                    showToast('瀏覽器阻擋了登入彈窗，請允許彈窗或改用姓名框');
+                } else {
+                    console.warn('Google 登入發生錯誤:', code || err?.message);
+                    showToast(
+                        isEmbedded
+                            ? '預覽視窗不支援此 Google 登入動作（The requested action is invalid），建議部署後使用或直接填寫姓名'
+                            : 'Google 登入失敗（The requested action is invalid），請檢查 Firebase Auth 設定'
+                    );
+                }
+            }
+        });
+
+        logoutBtn?.addEventListener('click', async () => {
+            if (!auth) return;
+            try {
+                await signOut(auth);
+                await signInAnonymously(auth);
+                showToast('已登出帳號');
+            } catch (err) {
+                console.error('登出失敗:', err);
+            }
+        });
+
+        async function initCloudSync() {
+            try {
+                if (!firebaseConfig || !firebaseConfig.apiKey) {
+                    console.log('尚未設定 firebaseConfig，目前使用本機記憶體暫存模式。');
+                    return;
+                }
+
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // 監聽登入狀態變更
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    updateAuthUI(user);
+                });
+
+                // 先進行登入驗證
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                if (!currentUser) return;
+
+                // 監聽雲端公開集合：/artifacts/{appId}/public/data/questions
+                const questionsCol = collection(db, 'artifacts', appId, 'public', 'data', 'questions');
+                onSnapshot(questionsCol, (snapshot) => {
+                    // 清空本機統計，以雲端資料重新計算
+                    for (const key in topicCounts) delete topicCounts[key];
+                    for (const key in userCounts) delete userCounts[key];
+                    totalQuestions = 0;
+
+                    snapshot.forEach((doc) => {
+                        const data = doc.data();
+                        const cleanName = (data.userName || '訪客').trim();
+                        const cleanTopic = (data.topic || '').trim();
+                        if (!cleanTopic) return;
+
+                        totalQuestions++;
+                        if (!topicCounts[cleanTopic]) {
+                            topicCounts[cleanTopic] = { count: 0, users: new Set() };
+                        }
+                        topicCounts[cleanTopic].count++;
+                        topicCounts[cleanTopic].users.add(cleanName);
+
+                        if (!userCounts[cleanName]) {
+                            userCounts[cleanName] = { count: 0, lastTopic: '' };
+                        }
+                        userCounts[cleanName].count++;
+                        userCounts[cleanName].lastTopic = cleanTopic;
+                    });
+
+                    renderStats();
+                }, (error) => {
+                    if (error.code === 'permission-denied') {
+                        console.warn('Firestore 讀取權限不足，已自動切換為本機統計模式。');
+                        showToast('Firestore 權限不足，已暫時切換為本機統計模式');
+                    } else {
+                        console.warn('讀取雲端話題失敗:', error.message);
+                    }
+                });
+
+                // 覆寫原本的 recordTopicAndUser，改為優先寫入雲端，失敗時退回本機統計
+                const localRecordFallback = typeof recordTopicAndUser === 'function' ? recordTopicAndUser : null;
+                window.recordTopicAndUser = async function(userName, text) {
+                    const cleanName = userName.trim() || '訪客';
+                    const cleanTopic = text.trim();
+                    if (!cleanTopic) return;
+
+                    if (db && currentUser) {
+                        try {
+                            await addDoc(questionsCol, {
+                                userName: cleanName,
+                                topic: cleanTopic,
+                                personaId: currentPersonaId,
+                                createdAt: Date.now()
+                            });
+                        } catch (err) {
+                            console.warn('寫入雲端失敗，退回本機統計:', err.message);
+                            if (localRecordFallback) {
+                                localRecordFallback(cleanName, cleanTopic);
+                            }
+                        }
+                    } else if (localRecordFallback) {
+                        localRecordFallback(cleanName, cleanTopic);
+                    }
+                };
+            } catch (err) {
+                console.warn('初始化雲端同步失敗:', err.message);
+            }
+        }
+
+        initCloudSync();
+    </script>
+</body>
+</html>
