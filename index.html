@@ -569,6 +569,7 @@
         import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
         import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
         import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js";
+        import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check.js";
 
         const appId = 'gemini-eb102';
         const firebaseConfig = {
@@ -635,6 +636,10 @@
 
         async function initCloudSync() {
             const app = initializeApp(firebaseConfig);
+            initializeAppCheck(app, {
+                provider: new ReCaptchaEnterpriseProvider('6Lcwr1QuAAAAAPADjH-YO3yOiM9tGc1aaFHXRCF9'),
+                isTokenAutoRefreshEnabled: true
+            });
             window.geminiModel = getGenerativeModel(getAI(app, { backend: new GoogleAIBackend() }), { model: 'gemini-3.8-flash' });
             auth = getAuth(app);
             db = getFirestore(app);
