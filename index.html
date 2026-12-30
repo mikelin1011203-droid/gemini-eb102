@@ -323,7 +323,7 @@
             } else {
                 trendingTopicsList.innerHTML = sortedTopics.map(([topic, data], idx) => {
                     const userListText = Array.from(data.users).join('、');
-                    return `<button type="button" class="topic-chip w-full text-left p-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-800 border border-slate-700/50 hover:border-indigo-500/50 transition group" data-topic="${topic.replace(/"/g, '&quot;')}"><div class="flex items-start justify-between gap-2"><span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-700/50 text-slate-300 shrink-0">#${idx + 1}</span><span class="text-xs text-slate-200 group-hover:text-white line-clamp-2 flex-1">${topic}</span><span class="text-[11px] font-semibold text-indigo-400 shrink-0">${data.count}次</span></div><div class="text-[10px] text-slate-400 mt-1.5 truncate">提問者：${userListText}</div></button>`;
+                    return `<button type="button" class="topic-chip w-full text-left p-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-800 border border-slate-700/50 hover:border-indigo-500/50 transition group" data-topic="${escapeHtml(topic)}"><div class="flex items-start justify-between gap-2"><span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-700/50 text-slate-300 shrink-0">#${idx + 1}</span><span class="text-xs text-slate-200 group-hover:text-white line-clamp-2 flex-1">${escapeHtml(topic)}</span><span class="text-[11px] font-semibold text-indigo-400 shrink-0">${data.count}次</span></div><div class="text-[10px] text-slate-400 mt-1.5 truncate">提問者：${escapeHtml(userListText)}</div></button>`;
                 }).join('');
                 document.querySelectorAll('.topic-chip').forEach(btn => {
                     btn.addEventListener('click', () => {
@@ -337,7 +337,7 @@
             if (sortedUsers.length === 0) {
                 userStatsList.innerHTML = '<p class="text-xs text-slate-500 italic text-center py-4">尚無使用者紀錄</p>';
             } else {
-                userStatsList.innerHTML = sortedUsers.map(([name, data]) => `<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-800/40 border border-slate-700/40"><div class="flex items-center gap-2 min-w-0"><div class="w-6 h-6 rounded-full bg-indigo-500/30 border border-indigo-400/30 flex items-center justify-center text-[11px] font-bold text-indigo-200 shrink-0">${name.charAt(0)}</div><div class="min-w-0"><div class="text-xs font-medium text-slate-200 truncate">${name}</div><div class="text-[10px] text-slate-500 truncate">最近問：${data.lastTopic}</div></div></div><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 shrink-0">${data.count} 則</span></div>`).join('');
+                userStatsList.innerHTML = sortedUsers.map(([name, data]) => `<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-800/40 border border-slate-700/40"><div class="flex items-center gap-2 min-w-0"><div class="w-6 h-6 rounded-full bg-indigo-500/30 border border-indigo-400/30 flex items-center justify-center text-[11px] font-bold text-indigo-200 shrink-0">${escapeHtml(name.charAt(0))}</div><div class="min-w-0"><div class="text-xs font-medium text-slate-200 truncate">${escapeHtml(name)}</div><div class="text-[10px] text-slate-500 truncate">最近問：${escapeHtml(data.lastTopic)}</div></div></div><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 shrink-0">${data.count} 則</span></div>`).join('');
             }
         }
 
@@ -405,9 +405,9 @@
             wrapper.className = `flex w-full message-animate ${role === 'user' ? 'justify-end' : 'justify-start'}`;
             if (role === 'user') {
                 const avatarHtml = window.currentGoogleUser?.photoURL
-                    ? `<img src="${window.currentGoogleUser.photoURL}" alt="${senderName}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-indigo-400/40 shadow-md mt-1">`
-                    : `<div class="w-8 h-8 rounded-full bg-slate-700 border border-slate-500/50 flex items-center justify-center shrink-0 text-slate-100 font-bold text-sm shadow-md mt-1">${(senderName || '訪').charAt(0)}</div>`;
-                wrapper.innerHTML = `<div class="flex items-start justify-end gap-3 max-w-[90%] sm:max-w-[80%]"><div class="flex flex-col items-end min-w-0"><span class="text-[11px] text-slate-400 mb-1 px-1">${senderName}</span><div class="bg-slate-800/90 border border-indigo-500/40 text-slate-100 rounded-2xl rounded-tr-sm px-4 py-3 shadow-md text-sm sm:text-base leading-relaxed">${formatMessage(text)}</div></div>${avatarHtml}</div>`;
+                    ? `<img src="${window.currentGoogleUser.photoURL}" alt="${escapeHtml(senderName)}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-indigo-400/40 shadow-md mt-1">`
+                    : `<div class="w-8 h-8 rounded-full bg-slate-700 border border-slate-500/50 flex items-center justify-center shrink-0 text-slate-100 font-bold text-sm shadow-md mt-1">${escapeHtml((senderName || '訪').charAt(0))}</div>`;
+                wrapper.innerHTML = `<div class="flex items-start justify-end gap-3 max-w-[90%] sm:max-w-[80%]"><div class="flex flex-col items-end min-w-0"><span class="text-[11px] text-slate-400 mb-1 px-1">${escapeHtml(senderName)}</span><div class="bg-slate-800/90 border border-indigo-500/40 text-slate-100 rounded-2xl rounded-tr-sm px-4 py-3 shadow-md text-sm sm:text-base leading-relaxed">${formatMessage(text)}</div></div>${avatarHtml}</div>`;
             } else {
                 wrapper.innerHTML = `<div class="flex items-start gap-3 max-w-[90%] sm:max-w-[80%]"><div class="w-8 h-8 rounded-full bg-gradient-to-br ${p.gradient} flex items-center justify-center shrink-0 text-white font-bold text-sm shadow-md mt-1">${p.shortName}</div><div class="flex flex-col items-start min-w-0"><span class="text-[11px] text-slate-400 mb-1 px-1">${p.name}</span><div class="bg-slate-800/80 border border-slate-700/60 text-slate-100 rounded-2xl rounded-tl-sm px-4 py-3 shadow-md text-sm sm:text-base leading-relaxed">${formatMessage(text)}</div></div></div>`;
             }
@@ -433,8 +433,26 @@
         // 透過 Firebase AI Logic 呼叫 Gemini，網頁裡不需要放 Gemini 金鑰
         async function askGemini(payload) {
             if (!window.geminiModel) throw new Error('AI 尚未載入完成，請稍後再試');
-            const { response } = await window.geminiModel.generateContent(payload);
-            return { response: { ok: true }, result: { candidates: response.candidates } };
+            // 主模型試兩次，還是忙線就換輕量模型
+            const models = [window.geminiModel, window.geminiModel, window.geminiFallbackModel];
+            let lastError;
+            for (let i = 0; i < models.length; i++) {
+                try {
+                    const { response } = await models[i].generateContent(payload);
+                    return { response: { ok: true }, result: { candidates: response.candidates } };
+                } catch (err) {
+                    lastError = err;
+                    console.warn(`第 ${i + 1} 次呼叫失敗：`, err?.message);
+                    // 只有暫時性錯誤才重試
+                    if (!/\b(429|500|503|504)\b|deadline|abort|timeout/i.test(`${err?.name} ${err?.message}`)) break;
+                    if (i < models.length - 1) await new Promise(r => setTimeout(r, 1000 * 2 ** i));
+                }
+            }
+            throw lastError;
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         }
 
         async function callGeminiForGroupMember(memberId, userText, senderName, priorGroupReplies) {
@@ -475,10 +493,11 @@
             };
             try {
                 const { response, result } = await askGemini(payload);
-                if (!response.ok) return `（連線失敗：${result?.error?.message || response.status}）`;
-                return result.candidates?.[0]?.content?.parts?.[0]?.text || `（${PERSONAS[memberId].name} 暫時無法回覆）`;
+                return result.candidates?.[0]?.content?.parts?.[0]?.text || null;
             } catch (err) {
-                return `（${PERSONAS[memberId].name} 連線發生錯誤：${err?.message || '請稍後再試'}）`;
+                console.warn(err);
+                showToast(`${PERSONAS[memberId].name} 暫時連不上`);
+                return null;
             }
         }
 
@@ -493,13 +512,16 @@
                 const { response, result } = await askGemini(payload);
                 if (!response.ok) {
                     const msg = result?.error?.message || `HTTP ${response.status}`;
+                    history.pop();
                     return `連線失敗：${msg}`;
                 }
                 const replyText = result.candidates?.[0]?.content?.parts?.[0]?.text || '連線稍微出了點狀況，請稍後再試。';
                 history.push({ role: 'model', parts: [{ text: replyText }] });
                 return replyText;
             } catch (err) {
-                return `連線發生錯誤：${err?.message || '請稍後再試。'}`;
+                history.pop();
+                console.warn(err);
+                return '現在伺服器有點忙，等一下再傳一次。';
             }
         }
 
@@ -524,6 +546,7 @@
                     showTypingIndicator(memberId);
                     const reply = await callGeminiForGroupMember(memberId, text, currentUserName, priorReplies);
                     removeTypingIndicator();
+                    if (!reply) continue;
                     priorReplies.push({ name: PERSONAS[memberId].name, text: reply });
                     personaHistories.group.push({ role: 'model', parts: [{ text: reply }], personaId: memberId });
                     appendMessage('model', reply, '訪客', memberId);
@@ -538,6 +561,7 @@
                         priorReplies
                     );
                     removeTypingIndicator();
+                    if (!banterReply) continue;
                     priorReplies.push({ name: PERSONAS[memberId].name, text: banterReply });
                     personaHistories.group.push({ role: 'model', parts: [{ text: banterReply }], personaId: memberId });
                     appendMessage('model', banterReply, '訪客', memberId);
@@ -640,7 +664,10 @@
                 provider: new ReCaptchaEnterpriseProvider('6Lcwr1QuAAAAAPADjH-YO3yOiM9tGc1aaFHXRCF9'),
                 isTokenAutoRefreshEnabled: true
             });
-            window.geminiModel = getGenerativeModel(getAI(app, { backend: new GoogleAIBackend() }), { model: 'gemini-3.8-flash' });
+            const ai = getAI(app, { backend: new GoogleAIBackend() });
+            const makeModel = (model) => getGenerativeModel(ai, { model, generationConfig: { thinkingConfig: { thinkingLevel: 'LOW' } } }, { timeout: 30000 });
+            window.geminiModel = makeModel('gemini-3.8-flash');
+            window.geminiFallbackModel = makeModel('gemini-3.5-flash-lite');
             auth = getAuth(app);
             db = getFirestore(app);
 
