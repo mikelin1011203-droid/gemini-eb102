@@ -189,6 +189,9 @@
     <script>
         lucide.createIcons();
 
+        // 若部署到 GitHub Pages / Firebase Hosting，請在此填入你的 Gemini API Key
+        const GEMINI_API_KEY = "";
+
         let toastTimer = null;
         function showToast(message) {
             const toast = document.getElementById('toast');
@@ -430,8 +433,7 @@
         }
 
         async function callGeminiForGroupMember(memberId, userText, senderName, priorGroupReplies) {
-            const apiKey = "";
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_API_KEY}`;
             const schoolLore = `【共同校園背景（有相關或氣氛對時自然帶入，不用硬塞）】：
 - 班級：802教室，旁邊就是「八導辦公室」（講話太大聲會被聽到）。
 - 地點：十字廣場、綜3（三樓的體育館）、學務處（生輔組長央才都在那）、九年級大樓。
@@ -467,39 +469,37 @@
                 contents: [{ role: 'user', parts: [{ text: contextText }] }],
                 systemInstruction: { parts: [{ text: `扮演「${PERSONAS[memberId].name}」。${personaPrompts[memberId]} 在群組裡順著話題自然接話，指稱其他人時盡量用「你」、「他」等代名詞代替，不要一直點名；真的需要區分是誰時才偶爾講全名（林于皓、鄭頤中、郭臣準、陳柏翰），不要只叫單名或綽號。保持一般國中同學的距離感（不要太親密或肉麻），不要寫多餘的動作描寫（如推眼鏡、嘆氣等），禁止使用「笑死」、xd、xdd 或過度使用表情符號，也不要輸出任何 [貼圖:...] 框框；除了陳柏翰可以詳細補充外，其他人都像真人傳訊一樣簡短接話，而且對陳柏翰的長篇大論與郭臣準突然的離題廢話一律「自然忽略、不要吐槽」，除非陳柏翰難得講簡短人話才自然接。` }] }
             };
-            const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-            const result = await response.json();
-            return result.candidates?.[0]?.content?.parts?.[0]?.text || `（${PERSONAS[memberId].name} 暫時無法回覆）`;
+            try {
+                const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                const result = await response.json();
+                if (!response.ok) return `（連線失敗：${result?.error?.message || response.status}）`;
+                return result.candidates?.[0]?.content?.parts?.[0]?.text || `（${PERSONAS[memberId].name} 暫時無法回覆）`;
+            } catch (err) {
+                return `（${PERSONAS[memberId].name} 連線發生錯誤：${err?.message || '請稍後再試'}）`;
+            }
         }
 
         async function callGeminiAPI(promptText, displayText, senderName) {
-            const apiKey = "";
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_API_KEY}`;
             const history = personaHistories[currentPersonaId];
             history.push({ role: 'user', parts: [{ text: promptText }], displayText, senderName });
             const payload = {
                 contents: history.map(m => ({ role: m.role, parts: m.parts })),
                 systemInstruction: { parts: [{ text: `扮演「${PERSONAS[currentPersonaId].name}」。${personaPrompts[currentPersonaId]} 語氣請像一般國中生同學，保持適當距離不要過度親密，指稱別人時盡量用「你」、「他」等代名詞代替，平常直接自然聊天。不要寫多餘的動作描寫（如推眼鏡、嘆氣等），少用表情符號並避免「笑死」、xd、xdd，也不要輸出任何 [貼圖:...] 框框。` }] }
             };
-            const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-            const result = await response.json();
-            return result.candidates?.[0]?.content?.parts?.[0]?.text || `（${PERSONAS[memberId].name} 暫時無法回覆）`;
-        }
-
-        async function callGeminiAPI(promptText, displayText, senderName) {
-            const apiKey = "";
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-            const history = personaHistories[currentPersonaId];
-            history.push({ role: 'user', parts: [{ text: promptText }], displayText, senderName });
-            const payload = {
-                contents: history.map(m => ({ role: m.role, parts: m.parts })),
-                systemInstruction: { parts: [{ text: `扮演「${PERSONAS[currentPersonaId].name}」。${personaPrompts[currentPersonaId]} 語氣請像一般國中生同學，保持適當距離不要過度親密，指稱別人時盡量用「你」、「他」等代名詞代替，平常直接自然聊天。不要寫多餘的動作描寫（如推眼鏡、嘆氣等），少用表情符號並避免「笑死」、xd、xdd；時不時可在句子裡或單獨傳一個 [貼圖:標籤]（如 讚、問號、蛤、已讀、加油、衝啊、睡覺）。` }] }
-            };
-            const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-            const result = await response.json();
-            const replyText = result.candidates?.[0]?.content?.parts?.[0]?.text || '連線稍微出了點狀況，請稍後再試。';
-            history.push({ role: 'model', parts: [{ text: replyText }] });
-            return replyText;
+            try {
+                const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                const result = await response.json();
+                if (!response.ok) {
+                    const msg = result?.error?.message || `HTTP ${response.status}`;
+                    return `連線失敗：${msg}`;
+                }
+                const replyText = result.candidates?.[0]?.content?.parts?.[0]?.text || '連線稍微出了點狀況，請稍後再試。';
+                history.push({ role: 'model', parts: [{ text: replyText }] });
+                return replyText;
+            } catch (err) {
+                return `連線發生錯誤：${err?.message || '請稍後再試。'}`;
+            }
         }
 
         async function handleSendMessage(text) {
@@ -518,7 +518,6 @@
             if (PERSONAS[currentPersonaId].isGroup) {
                 personaHistories.group.push({ role: 'user', parts: [{ text }], displayText: text, senderName: currentUserName });
                 const priorReplies = [];
-                // 每次讓群組成員輪流發言並加入一點順序變化，讓互聊更自然
                 const turnOrder = [...GROUP_MEMBER_IDS].sort(() => Math.random() - 0.5);
                 for (const memberId of turnOrder) {
                     showTypingIndicator(memberId);
@@ -528,7 +527,6 @@
                     personaHistories.group.push({ role: 'model', parts: [{ text: reply }], personaId: memberId });
                     appendMessage('model', reply, '訪客', memberId);
                 }
-                // 追加一輪簡短的「互相接話/吐槽」回合，讓 AI 真的聊起來
                 const banterOrder = turnOrder.slice(0, 2);
                 for (const memberId of banterOrder) {
                     showTypingIndicator(memberId);
