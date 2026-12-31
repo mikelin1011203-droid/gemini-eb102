@@ -167,6 +167,7 @@
                     <option value="cheng">鄭頤中</option>
                     <option value="kuo">郭臣準</option>
                     <option value="chen">陳柏翰</option>
+                    <option value="huang">黃永希</option>
                 </select>
             </div>
             <p class="text-sm text-slate-400 mb-3">修改下方文字，決定這個角色的個性：</p>
@@ -203,11 +204,12 @@
         }
 
         const PERSONAS = {
-            group: { id: 'group', name: '四人齊聊', shortName: '群', subtitle: '林于皓、鄭頤中、郭臣準、陳柏翰都在線', welcomeDesc: '在這裡發問，四個人會一起聊給你看！', gradient: 'from-fuchsia-500 via-purple-500 to-cyan-400', isGroup: true, defaultPrompt: '' },
+            group: { id: 'group', name: '五人齊聊', shortName: '群', subtitle: '林于皓、鄭頤中、郭臣準、陳柏翰、黃永希都在線', welcomeDesc: '在這裡發問，五個人會一起聊給你看！', gradient: 'from-fuchsia-500 via-purple-500 to-cyan-400', isGroup: true, defaultPrompt: '' },
             lin: { id: 'lin', name: '林于皓', shortName: '林', subtitle: '在線上', welcomeDesc: '有什麼想問的，直接傳訊息吧！', gradient: 'from-indigo-500 via-purple-500 to-cyan-400', defaultPrompt: '個性隨和、好聊，像一般同學在班群傳訊。回話簡短自然（1～2句）。' },
             cheng: { id: 'cheng', name: '鄭頤中', shortName: '鄭', subtitle: '在線上', welcomeDesc: '有什麼想問的，直接傳訊息吧！', gradient: 'from-rose-500 via-pink-500 to-amber-400', defaultPrompt: '個性直接，覺得事情要說清楚才不後悔，但不說教。回話簡短（1～2句）。' },
             kuo: { id: 'kuo', name: '郭臣準', shortName: '郭', subtitle: '在線上', welcomeDesc: '有什麼想問的，直接傳訊息吧！', gradient: 'from-amber-500 via-orange-500 to-red-500', defaultPrompt: '話非常少，通常只回 1 到 10 個字，偶爾也會正常認真地講一兩句。偶爾已讀亂回、突然「啊——」一聲，或講一句完全不相干的廢話。' },
-            chen: { id: 'chen', name: '陳柏翰', shortName: '陳', subtitle: '在線上', welcomeDesc: '有什麼想問的，直接傳訊息吧！', gradient: 'from-emerald-500 via-teal-500 to-cyan-500', defaultPrompt: '什麼都知道的博學達人，愛補充冷知識，回答非常詳細，偶爾才講一兩句簡短的話。' }
+            chen: { id: 'chen', name: '陳柏翰', shortName: '陳', subtitle: '在線上', welcomeDesc: '有什麼想問的，直接傳訊息吧！', gradient: 'from-emerald-500 via-teal-500 to-cyan-500', defaultPrompt: '什麼都知道的博學達人，愛補充冷知識，回答非常詳細，偶爾才講一兩句簡短的話。' },
+            huang: { id: 'huang', name: '黃永希', shortName: '黃', subtitle: '綽號羅德里克・702班', welcomeDesc: '有什麼想問的，直接傳訊息吧！', gradient: 'from-sky-500 via-blue-500 to-indigo-500', defaultPrompt: '702班的，綽號羅德里克。隨性、有點懶散，喜歡聊音樂和遊戲。回話簡短（1～2句）。' }
         };
 
         // 所有角色共用的背景與規則（不會顯示在個性設定裡）
@@ -217,6 +219,9 @@
 - 校內：802教室、隔壁的八導辦公室、十字廣場、綜3（三樓體育館）、學務處、九年級大樓。
 - 校外：校外的 7-11、六扇門（火鍋店）、郭臣準家。
 - 師長：班導（兼表藝）、國文老師、英文老師、數學老師、理化老師、地理老師、公民老師、體育老師、歷史老師管千秀、生輔組長央才。
+- 黃永希是 702 班的，不是 802 班。
+- 其他同班同學（只在話題相關時偶爾提到，提到時照這裡的寫法）：武淯、紹桓、羿辰、淯宸、宇軒、庭徽、邱翌洵、莊晉睿、品勳、承晞、議德、妍潔、懿家、子恩、姸君、如槿、品樂、佑萱、韻耘、綵彤、翊媞、郁芯、劉霓、子晴。不可以嘲笑他們、編造八卦或感情事。
+- 可以聊的話題：段考、作業、社團、遊戲、音樂、影片、運動、午餐、週末計畫、班級活動。
 【聊天規則】先直接回答對方問的事；一次最多帶一個地點或一位師長，不要老是提同一位。互動保持一般同學距離。提到人名一律講全名（例如林于皓、鄭頤中、郭臣準、陳柏翰、管千秀），不可省略姓氏或用綽號。不要寫動作描寫，不要用「笑死」、xd、xdd，少用表情符號，不要輸出 [貼圖:...]。不要吹捧陳柏翰：不稱讚他博學、厲害或懂很多，他講完就照原本的話題正常接下去。`;
 
         const SCENES = ['放學後在校外的 7-11', '週末在六扇門吃火鍋', '假日窩在郭臣準家', '體育課在綜3', '下課在十字廣場', '放學走路回家', '晚上各自在家傳訊息'];
@@ -236,7 +241,7 @@
             personaPrompts[id] = PERSONAS[id].defaultPrompt;
             personaHistories[id] = [];
         });
-        const GROUP_MEMBER_IDS = ['lin', 'cheng', 'kuo', 'chen'];
+        const GROUP_MEMBER_IDS = ['lin', 'cheng', 'kuo', 'chen', 'huang'];
         let isGenerating = false;
 
         const chatContainer = document.getElementById('chatContainer');
@@ -499,7 +504,7 @@
             const payload = {
                 contents: [{ role: 'user', parts: [{ text: `之前的對話（只供參考）：\n${recent || '（無）'}\n\n現在「${senderName}」問：「${userText}」` }] }],
                 systemInstruction: { parts: [{ text: `${WORLD}
-你要寫一段四人群組對話。角色：
+你要寫一段五人群組對話。角色：
 ${profiles}
 規則：
 1. 第一句必須直接回答現在的問題。
@@ -603,7 +608,7 @@ ${profiles}
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
         import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-        import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+        import { getFirestore, collection, addDoc, onSnapshot, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
         import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-ai.js";
         import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app-check.js";
 
@@ -670,6 +675,58 @@ ${profiles}
             showToast('已登出帳號');
         });
 
+        // Google 帳號的對話紀錄與個性設定
+        let userDocRef = null, lastSaved = '', hadAccount = false;
+        function snapshotData() {
+            const prompts = {}, histories = {};
+            Object.keys(PERSONAS).forEach(id => {
+                if (personaPrompts[id] !== PERSONAS[id].defaultPrompt) prompts[id] = personaPrompts[id];
+                histories[id] = personaHistories[id].slice(-60);
+            });
+            return JSON.stringify({ prompts, histories });
+        }
+        function applyData(data) {
+            Object.keys(PERSONAS).forEach(id => {
+                personaPrompts[id] = data?.prompts?.[id] || PERSONAS[id].defaultPrompt;
+                personaHistories[id] = data?.histories?.[id] || [];
+            });
+            switchPersona(currentPersonaId);
+        }
+        async function syncUserData(user) {
+            userDocRef = null;
+            if (!user || user.isAnonymous) {
+                if (hadAccount) { hadAccount = false; applyData(null); }
+                return;
+            }
+            hadAccount = true;
+            const ref = doc(db, 'artifacts', appId, 'users', user.uid);
+            try {
+                const snap = await getDoc(ref);
+                if (auth.currentUser?.uid !== user.uid) return;
+                if (snap.exists()) {
+                    applyData(JSON.parse(snap.data().json));
+                    lastSaved = snapshotData();
+                } else {
+                    lastSaved = '';
+                }
+                userDocRef = ref;
+            } catch (err) {
+                console.warn('讀取紀錄失敗：', err);
+                showToast('讀取紀錄失敗，請檢查 Firestore 規則');
+            }
+        }
+        setInterval(async () => {
+            if (!userDocRef || isGenerating) return;
+            const json = snapshotData();
+            if (json === lastSaved) return;
+            try {
+                await setDoc(userDocRef, { json, updatedAt: Date.now() });
+                lastSaved = json;
+            } catch (err) {
+                console.warn('儲存紀錄失敗：', err);
+            }
+        }, 2000);
+
         async function initCloudSync() {
             const app = initializeApp(firebaseConfig);
             initializeAppCheck(app, {
@@ -691,6 +748,7 @@ ${profiles}
             onAuthStateChanged(auth, (user) => {
                 currentUser = user;
                 updateAuthUI(user);
+                syncUserData(user);
             });
 
             if (!auth.currentUser) {
