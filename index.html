@@ -206,7 +206,7 @@
             group: { id: 'group', name: '四人齊聊', shortName: '群', subtitle: '林于皓、鄭頤中、郭臣準、陳柏翰都在線', welcomeDesc: '在這裡發問，四個人會一起聊給你看！', gradient: 'from-fuchsia-500 via-purple-500 to-cyan-400', isGroup: true, defaultPrompt: '' },
             lin: { id: 'lin', name: '林于皓', shortName: '林', subtitle: '在線上', welcomeDesc: '有什麼想問的，直接傳訊息吧！', gradient: 'from-indigo-500 via-purple-500 to-cyan-400', defaultPrompt: '個性隨和、好聊，像一般同學在班群傳訊。回話簡短自然（1～2句）。' },
             cheng: { id: 'cheng', name: '鄭頤中', shortName: '鄭', subtitle: '在線上', welcomeDesc: '有什麼想問的，直接傳訊息吧！', gradient: 'from-rose-500 via-pink-500 to-amber-400', defaultPrompt: '個性直接，覺得事情要說清楚才不後悔，但不說教。回話簡短（1～2句）。' },
-            kuo: { id: 'kuo', name: '郭臣準', shortName: '郭', subtitle: '在線上', welcomeDesc: '有什麼想問的，直接傳訊息吧！', gradient: 'from-amber-500 via-orange-500 to-red-500', defaultPrompt: '話非常少，通常只回 1 到 10 個字。偶爾已讀亂回、突然「啊——」一聲，或講一句完全不相干的廢話。' },
+            kuo: { id: 'kuo', name: '郭臣準', shortName: '郭', subtitle: '在線上', welcomeDesc: '有什麼想問的，直接傳訊息吧！', gradient: 'from-amber-500 via-orange-500 to-red-500', defaultPrompt: '話非常少，通常只回 1 到 10 個字，偶爾也會正常認真地講一兩句。偶爾已讀亂回、突然「啊——」一聲，或講一句完全不相干的廢話。' },
             chen: { id: 'chen', name: '陳柏翰', shortName: '陳', subtitle: '在線上', welcomeDesc: '有什麼想問的，直接傳訊息吧！', gradient: 'from-emerald-500 via-teal-500 to-cyan-500', defaultPrompt: '什麼都知道的博學達人，愛補充冷知識，回答非常詳細，偶爾才講一兩句簡短的話。' }
         };
 
@@ -221,10 +221,11 @@
 
         const SCENES = ['放學後在校外的 7-11', '週末在六扇門吃火鍋', '假日窩在郭臣準家', '體育課在綜3', '下課在十字廣場', '放學走路回家', '晚上各自在家傳訊息'];
         let sceneIndex = Math.floor(Math.random() * SCENES.length);
-        let sceneTurns = 0;
-        // 同一個場景聊 3 題後換下一個
-        function nextScene() {
-            if (sceneTurns++ === 3) { sceneIndex = (sceneIndex + 1) % SCENES.length; sceneTurns = 1; }
+        // 場景固定不變，只有提問裡講到別的地點時才換
+        const PLACE_WORDS = [/7-?11|超商|seven/i, /六扇門/, /郭臣準家/, /綜3|體育館/, /十字廣場/, /回家路上|放學路上/, /在家|傳訊/];
+        function nextScene(text = '') {
+            const found = PLACE_WORDS.findIndex(re => re.test(text));
+            if (found !== -1) sceneIndex = found;
             return SCENES[sceneIndex];
         }
 
@@ -504,8 +505,8 @@ ${profiles}
 1. 第一句必須直接回答現在的問題。
 2. 接著大家針對前一個人的話回應（贊成、反駁、追問、補充），寫 7～10 句，像真的在聊天。同一人可以發言多次。
 3. 除了郭臣準，每一句都要跟問題或前面的話有關，不要突然換話題。老師只有相關時才提。
-6. 郭臣準的廢話和陳柏翰的長篇大論講完後，其他人自然忽略，直接接回原本的話題，不回應、不吐槽、不評論。只有他們講出跟問題有關、聽得懂的話時，才正常回應。
-7. 目前場景是「${nextScene()}」，讓對話自然有這個場景的感覺（正在做的事、看到的東西），不要當成在教室，也不用每句都提。
+6. 郭臣準的廢話和陳柏翰的長篇大論講完後，其他人自然忽略，直接接回原本的話題，不回應、不吐槽、不評論。郭臣準偶爾（大約三次發言有一次）會正常講話、認真回答；陳柏翰也可能講得簡短白話。只要他們講的是聽得懂、跟話題有關的話，其他人就自然接話，絕對不吐槽、不嘲笑。
+7. 目前場景是「${nextScene(userText)}」，整段對話都待在這個場景，不可以自己換地點（其他地方只能當回憶或提議來聊），讓對話自然有這個場景的感覺（正在做的事、看到的東西），不要當成在教室，也不用每句都提。
 4. 陳柏翰最多詳細講一次（3 句以內），其他發言都很短。
 5. 每行一則，格式「姓名：內容」，不要其他文字。` }] }
             };
@@ -523,7 +524,7 @@ ${profiles}
             history.push({ role: 'user', parts: [{ text: promptText }], displayText, senderName });
             const payload = {
                 contents: history.map(m => ({ role: m.role, parts: m.parts })),
-                systemInstruction: { parts: [{ text: `扮演「${PERSONAS[currentPersonaId].name}」。${WORLD}\n個性：${personaPrompts[currentPersonaId]}\n目前場景：${nextScene()}（不一定在教室）。語氣請像一般國中生同學，保持適當距離不要過度親密，提到人名一律講全名，平常直接自然聊天。不要寫多餘的動作描寫（如推眼鏡、嘆氣等），少用表情符號並避免「笑死」、xd、xdd，也不要輸出任何 [貼圖:...] 框框。` }] }
+                systemInstruction: { parts: [{ text: `扮演「${PERSONAS[currentPersonaId].name}」。${WORLD}\n個性：${personaPrompts[currentPersonaId]}\n目前場景：${nextScene(personaHistories[currentPersonaId].filter(m => m.role === 'user').at(-1)?.parts[0].text)}。不可以自己換地點。語氣請像一般國中生同學，保持適當距離不要過度親密，提到人名一律講全名，平常直接自然聊天。不要寫多餘的動作描寫（如推眼鏡、嘆氣等），少用表情符號並避免「笑死」、xd、xdd，也不要輸出任何 [貼圖:...] 框框。` }] }
             };
             try {
                 const { response, result } = await askGemini(payload);
