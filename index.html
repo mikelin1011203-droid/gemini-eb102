@@ -216,7 +216,7 @@
 - 校內：802教室、隔壁的八導辦公室、十字廣場、綜3（三樓體育館）、學務處、九年級大樓。
 - 校外：便利商店、六扇門（火鍋店）、郭臣準家。
 - 師長：班導（兼表藝）、國文老師、英文老師、數學老師、理化老師、地理老師、公民老師、體育老師、歷史老師管千秀、生輔組長央才。
-【聊天規則】話題要多變，一次最多帶一個地點或一位師長，不要老是提同一位。互動保持一般同學距離。指稱別人多用「你」「他」。不要寫動作描寫，不要用「笑死」、xd、xdd，少用表情符號，不要輸出 [貼圖:...]。`;
+【聊天規則】先直接回答對方問的事；一次最多帶一個地點或一位師長，不要老是提同一位。互動保持一般同學距離。指稱別人多用「你」「他」。不要寫動作描寫，不要用「笑死」、xd、xdd，少用表情符號，不要輸出 [貼圖:...]。`;
 
         let currentPersonaId = 'lin';
         const personaPrompts = {};
@@ -472,46 +472,31 @@
             return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         }
 
-        async function callGeminiForGroupMember(memberId, userText, senderName, priorGroupReplies) {
-            const recentGroupChat = personaHistories.group
-                .slice(-8)
-                .map(m => {
-                    if (m.role === 'user') return `${m.senderName || senderName}：${m.displayText || m.parts?.[0]?.text || ''}`;
-                    const speakerName = PERSONAS[m.personaId]?.name || '成員';
-                    return `${speakerName}：${m.parts?.[0]?.text || ''}`;
-                })
+        // 一次生成整段群聊，讓角色能互相接話
+        async function callGeminiForGroup(userText, senderName) {
+            const recent = personaHistories.group.slice(0, -1).slice(-10)
+                .map(m => `${m.role === 'user' ? m.senderName : PERSONAS[m.personaId]?.name}：${m.parts[0].text}`)
                 .join('\n');
-
-            let contextText = `你現在身處於四人好友群組（林于皓、鄭頤中、郭臣準、陳柏翰）。\n最近群組對話：\n${recentGroupChat || `${senderName}：${userText}`}\n\n使用者「${senderName}」剛剛說：「${userText}」`;
-            if (priorGroupReplies.length > 0) {
-                const lastReply = priorGroupReplies[priorGroupReplies.length - 1];
-                contextText += `\n這輪前面已經有人回話了：\n${priorGroupReplies.map(r => `- ${r.name}：${r.text}`).join('\n')}`;
-                const chenSpokeLikeHuman = lastReply.name === '陳柏翰' && lastReply.text.length <= 22;
-                if (memberId !== 'chen' && lastReply.name === '陳柏翰' && !chenSpokeLikeHuman) {
-                    contextText += `\n【重要互動規則】：剛剛陳柏翰又講了一長串，請你「自然忽略」他！絕對不要吐槽他、不要嫌他話多、也不要提到他，就當作沒看到那句話，直接順著前面的話題或回其他人／使用者就好。`;
-                } else if (memberId !== 'kuo' && lastReply.name === '郭臣準') {
-                    contextText += `\n【重要互動規則】：如果剛剛郭臣準講了跟原本話題不相干的廢話、已讀亂回或突然亂叫，請你一樣「自然忽略」他！不要吐槽、不要接他的離題梗、也不要提到他，直接當作沒看到，繼續回原本的話題就好。`;
-                } else {
-                    contextText += `\n請順著上面的話題自然接話（可以補充或反問；如果剛才是陳柏翰難得講簡短人話，可以正常接一句，但平常不要特別吐槽他），不用每次開頭都叫出前一個人的名字。`;
-                }
-            } else {
-                contextText += `\n你是這輪第一個開麥的人，請先回應使用者。`;
-            }
-            if (memberId === 'kuo' && Math.random() < 0.45) {
-                contextText += `\n【這次的發言指示】：你這次可以突然聊一件跟目前話題完全不相干的短句廢話（例如1～10個字：問等下要不要去便利商店、突然說想吃六扇門、問今天能不能去郭臣準家、說體育老師走過去了等）。`;
-            }
+            const profiles = GROUP_MEMBER_IDS.map(id => `- ${PERSONAS[id].name}：${personaPrompts[id]}`).join('\n');
             const payload = {
-                contents: [{ role: 'user', parts: [{ text: contextText }] }],
-                systemInstruction: { parts: [{ text: `扮演「${PERSONAS[memberId].name}」。${WORLD}\n個性：${personaPrompts[memberId]} 在群組裡順著話題自然接話，指稱其他人時盡量用「你」、「他」等代名詞代替，不要一直點名；真的需要區分是誰時才偶爾講全名（林于皓、鄭頤中、郭臣準、陳柏翰），不要只叫單名或綽號。保持一般國中同學的距離感（不要太親密或肉麻），不要寫多餘的動作描寫（如推眼鏡、嘆氣等），禁止使用「笑死」、xd、xdd 或過度使用表情符號，也不要輸出任何 [貼圖:...] 框框；除了陳柏翰可以詳細補充外，其他人都像真人傳訊一樣簡短接話，而且對陳柏翰的長篇大論與郭臣準突然的離題廢話一律「自然忽略、不要吐槽」，除非陳柏翰難得講簡短人話才自然接。` }] }
+                contents: [{ role: 'user', parts: [{ text: `之前的對話（只供參考）：\n${recent || '（無）'}\n\n現在「${senderName}」問：「${userText}」` }] }],
+                systemInstruction: { parts: [{ text: `${WORLD}
+你要寫一段四人群組對話。角色：
+${profiles}
+規則：
+1. 第一句必須直接回答現在的問題。
+2. 接著大家針對前一個人的話回應（贊成、反駁、追問、補充），寫 7～10 句，像真的在聊天。同一人可以發言多次。
+3. 除了郭臣準，每一句都要跟問題或前面的話有關，不要突然換話題。背景地點和老師只有相關時才提。
+4. 陳柏翰最多詳細講一次（3 句以內），其他發言都很短。
+5. 每行一則，格式「姓名：內容」，不要其他文字。` }] }
             };
-            try {
-                const { response, result } = await askGemini(payload);
-                return result.candidates?.[0]?.content?.parts?.[0]?.text || null;
-            } catch (err) {
-                console.warn(err);
-                showToast(`${PERSONAS[memberId].name} 暫時連不上`);
-                return null;
-            }
+            const { result } = await askGemini(payload);
+            const text = result.candidates?.[0]?.content?.parts?.map(x => x.text || '').join('') || '';
+            return text.split('\n').map(line => {
+                const match = line.replace(/\*/g, '').trim().match(/^(.{2,6}?)[：:]\s*(.+)$/);
+                const id = match && GROUP_MEMBER_IDS.find(i => PERSONAS[i].name === match[1].trim());
+                return id ? { id, text: match[2] } : null;
+            }).filter(Boolean).slice(0, 10);
         }
 
         async function callGeminiAPI(promptText, displayText, senderName) {
@@ -554,15 +539,24 @@
             if (PERSONAS[currentPersonaId].isGroup) {
                 personaHistories.group.push({ role: 'user', parts: [{ text }], displayText: text, senderName: currentUserName });
                 const priorReplies = [];
-                const turnOrder = [...GROUP_MEMBER_IDS].sort(() => Math.random() - 0.5);
-                for (const memberId of turnOrder) {
-                    showTypingIndicator(memberId);
-                    const reply = await callGeminiForGroupMember(memberId, text, currentUserName, priorReplies);
-                    removeTypingIndicator();
-                    if (!reply) continue;
-                    priorReplies.push({ name: PERSONAS[memberId].name, text: reply });
-                    personaHistories.group.push({ role: 'model', parts: [{ text: reply }], personaId: memberId });
-                    appendMessage('model', reply, '訪客', memberId);
+                showTypingIndicator(GROUP_MEMBER_IDS[0]);
+                let lines = [];
+                try {
+                    lines = await callGeminiForGroup(text, currentUserName);
+                } catch (err) {
+                    console.warn(err);
+                }
+                removeTypingIndicator();
+                if (!lines.length) showToast('大家暫時沒回應，再傳一次看看');
+                for (let i = 0; i < lines.length; i++) {
+                    const { id, text: reply } = lines[i];
+                    if (i > 0) {
+                        showTypingIndicator(id);
+                        await new Promise(r => setTimeout(r, 500 + Math.min(reply.length * 30, 1000)));
+                        removeTypingIndicator();
+                    }
+                    personaHistories.group.push({ role: 'model', parts: [{ text: reply }], personaId: id });
+                    appendMessage('model', reply, '訪客', id);
                 }
             } else {
                 showTypingIndicator();
@@ -664,7 +658,7 @@
             });
             const ai = getAI(app, { backend: new GoogleAIBackend() });
             const makeModel = (model, thinkingLevel) => getGenerativeModel(ai, { model, generationConfig: { thinkingConfig: { thinkingLevel } } }, { timeout: 15000 });
-            window.geminiModel = makeModel('gemini-3.5-flash-lite', 'MINIMAL');
+            window.geminiModel = makeModel('gemini-3.5-flash-lite', 'LOW');
             window.geminiFallbackModel = makeModel('gemini-3.8-flash', 'LOW');
             auth = getAuth(app);
             db = getFirestore(app);
