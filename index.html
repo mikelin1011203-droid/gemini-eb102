@@ -65,7 +65,7 @@
                     <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                 </button>
             </div>
-            <button id="settingsBtn" type="button" style="display:none" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/50 text-slate-300 hover:text-white transition flex items-center gap-1.5 text-sm" title="設定當前角色的個性">
+            <button id="settingsBtn" type="button" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/50 text-slate-300 hover:text-white transition flex items-center gap-1.5 text-sm" title="設定當前角色的個性">
                 <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
                 <span class="hidden sm:inline">設定人設</span>
             </button>
@@ -170,7 +170,7 @@
                 </select>
             </div>
             <p class="text-sm text-slate-400 mb-3">修改下方文字，決定這個角色的個性：</p>
-            <textarea id="systemPromptInput" rows="6" class="w-full bg-slate-800/80 border border-slate-700 focus:border-indigo-500 rounded-xl p-3 text-sm text-slate-100 outline-none resize-none mb-4"></textarea>
+            <textarea id="systemPromptInput" placeholder="預設個性已隱藏。想改的話在這裡輸入新的個性，留空就用預設。" rows="6" class="w-full bg-slate-800/80 border border-slate-700 focus:border-indigo-500 rounded-xl p-3 text-sm text-slate-100 outline-none resize-none mb-4"></textarea>
             <div class="flex items-center justify-end gap-2">
                 <button id="resetPromptBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm transition">恢復預設</button>
                 <button id="saveSettingsBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm transition">儲存設定</button>
@@ -369,29 +369,36 @@
         settingsPersonaSelect.addEventListener('change', () => {
             const targetId = settingsPersonaSelect.value;
             settingsModalTitle.textContent = `自訂「${PERSONAS[targetId].name}」的個性設定`;
-            systemPromptInput.value = personaPrompts[targetId];
+            systemPromptInput.value = customPrompt(targetId);
         });
         settingsBtn.addEventListener('click', () => {
             const defaultEditId = PERSONAS[currentPersonaId].isGroup ? 'lin' : currentPersonaId;
             settingsPersonaSelect.value = defaultEditId;
             settingsModalTitle.textContent = `自訂「${PERSONAS[defaultEditId].name}」的個性設定`;
-            systemPromptInput.value = personaPrompts[defaultEditId];
+            systemPromptInput.value = customPrompt(defaultEditId);
             settingsModal.classList.remove('hidden');
             settingsModal.classList.add('flex');
         });
         function closeSettings() { settingsModal.classList.add('hidden'); settingsModal.classList.remove('flex'); }
         closeSettingsBtn.addEventListener('click', closeSettings);
         settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) closeSettings(); });
+        // 只顯示使用者自己改過的內容
+        function customPrompt(id) {
+            return personaPrompts[id] === PERSONAS[id].defaultPrompt ? '' : personaPrompts[id];
+        }
+
         saveSettingsBtn.addEventListener('click', () => {
             const targetId = settingsPersonaSelect.value;
             const newPrompt = systemPromptInput.value.trim();
-            if (!newPrompt) return showToast('人設內容不能為空喔！');
-            personaPrompts[targetId] = newPrompt;
+            personaPrompts[targetId] = newPrompt || PERSONAS[targetId].defaultPrompt;
             closeSettings();
             showToast(`已更新「${PERSONAS[targetId].name}」的個性設定！`);
         });
         resetPromptBtn.addEventListener('click', () => {
-            systemPromptInput.value = PERSONAS[settingsPersonaSelect.value].defaultPrompt;
+            const id = settingsPersonaSelect.value;
+            personaPrompts[id] = PERSONAS[id].defaultPrompt;
+            systemPromptInput.value = '';
+            showToast('已恢復預設個性');
         });
 
         userInput.addEventListener('keydown', (e) => {
