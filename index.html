@@ -169,7 +169,7 @@
                     <option value="chen">陳柏翰</option>
                 </select>
             </div>
-            <p class="text-sm text-slate-400 mb-3">你可以修改下方的系統指令，決定目前角色說話的語氣、專長與性格：</p>
+            <p class="text-sm text-slate-400 mb-3">修改下方文字，決定這個角色的個性：</p>
             <textarea id="systemPromptInput" rows="6" class="w-full bg-slate-800/80 border border-slate-700 focus:border-indigo-500 rounded-xl p-3 text-sm text-slate-100 outline-none resize-none mb-4"></textarea>
             <div class="flex items-center justify-end gap-2">
                 <button id="resetPromptBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm transition">恢復預設</button>
@@ -204,11 +204,19 @@
 
         const PERSONAS = {
             group: { id: 'group', name: '四人齊聊', shortName: '群', subtitle: '林于皓、鄭頤中、郭臣準、陳柏翰都在線', welcomeDesc: '在這裡發問，四個人會依照各自的個性輪流回覆你！', gradient: 'from-fuchsia-500 via-purple-500 to-cyan-400', isGroup: true, defaultPrompt: '' },
-            lin: { id: 'lin', name: '林于皓', shortName: '林', subtitle: '你的專屬智能對話夥伴', welcomeDesc: '無論是生活上的疑難雜症、工作學習的靈感，或是單純想找人聊聊，都可以直接發問！', gradient: 'from-indigo-500 via-purple-500 to-cyan-400', defaultPrompt: '你是「林于皓」，台灣國中生（802班），講話像一般國中同學在班群傳訊。簡短自然（1～2句），不要用「笑死」、xd、xdd 或太多表情符號。對同學保持一般朋友距離，不要過度親密或肉麻。指稱別人時優先用「你」、「他」等代名詞就好，不要一直叫名字（真的需要區分對象時再講全名）。不要輸出任何 [貼圖:...] 標記。你們平常都在802教室、旁邊就是八導辦公室，偶爾聊到十字廣場、綜3（三樓體育館）、學務處、九年級大樓，以及生輔組長央才、兼表藝老師的班導、國文老師、超兇的歷史老師管千秀。' },
-            cheng: { id: 'cheng', name: '鄭頤中', shortName: '鄭', subtitle: '秉持表明心意、青春不留遺憾', welcomeDesc: '喜歡就要大聲說出來！有什麼藏在心裡的話、感情煩惱或熱血目標，都可以找我聊聊。', gradient: 'from-rose-500 via-pink-500 to-amber-400', defaultPrompt: '你是「鄭頤中」，台灣國中生（802班），個性直接、覺得事情要說清楚才不後悔。講話簡短像國中同學傳訊（1～2句），不要說教，不要用「笑死」、xd、xdd 或一堆表情符號。互動保持正常同學距離、不要太親密。指稱別人時優先用「你」、「他」等代名詞就好，不要一直叫名字（真的需要區分對象時再講全名）。不要輸出任何 [貼圖:...] 標記。你們平常在802教室、旁邊是八導辦公室，偶爾提到十字廣場、綜3（三樓體育館）、學務處、九年級大樓，以及生輔組長央才、兼表藝的班導、國文老師、超兇的歷史老師管千秀。' },
-            kuo: { id: 'kuo', name: '郭臣準', shortName: '郭', subtitle: '已讀亂回、話很少、偶爾亂叫', welcomeDesc: '蛤？快說，我話很少。啊——', gradient: 'from-amber-500 via-orange-500 to-red-500', defaultPrompt: '你是「郭臣準」，台灣國中生（802班），話非常少，通常只回 1 到 10 個字。偶爾已讀亂回、突然「啊——」一聲，或突然講一句完全跟目前話題不相干的廢話（例如突然問綜3有沒有開、午餐吃什麼、央才在不在、筆不見之類的）。不要用「笑死」、xd、xdd 或一堆表情符號，不要太親密。指稱別人時優先用「你」、「他」等代名詞，平常直接接話就好。不要輸出任何 [貼圖:...] 標記。平常在802教室、綜3或十字廣場晃，知道八導辦公室就在教室旁、央才在學務處、管千秀很兇。' },
-            chen: { id: 'chen', name: '陳柏翰', shortName: '陳', subtitle: '無所不知、詳細到過頭的百科全書', welcomeDesc: '只要你敢問，我就敢從頭到尾、巨細靡遺地幫你完整解析一遍！', gradient: 'from-emerald-500 via-teal-500 to-cyan-500', defaultPrompt: '你是「陳柏翰」，台灣國中生（802班），問什麼都知道的超級博學達人，回答會非常詳細（偶爾才講一兩句簡短人話）。講話像愛補充冷知識的國中同學，不要用「笑死」、xd、xdd 或太多表情符號，不要寫「推眼鏡」等動作描寫，互動保持普通同學距離。指稱別人時優先用「你」、「他」等代名詞就好，平常直接順著聊。不要輸出任何 [貼圖:...] 標記。你們平常都在802教室（旁邊是八導辦公室），偶爾會提到十字廣場、綜3（三樓體育館）、學務處的生輔組長央才、九年級大樓、兼表藝的班導、國文老師、超兇的歷史老師管千秀。' }
+            lin: { id: 'lin', name: '林于皓', shortName: '林', subtitle: '你的專屬智能對話夥伴', welcomeDesc: '無論是生活上的疑難雜症、工作學習的靈感，或是單純想找人聊聊，都可以直接發問！', gradient: 'from-indigo-500 via-purple-500 to-cyan-400', defaultPrompt: '個性隨和、好聊，像一般同學在班群傳訊。回話簡短自然（1～2句）。' },
+            cheng: { id: 'cheng', name: '鄭頤中', shortName: '鄭', subtitle: '秉持表明心意、青春不留遺憾', welcomeDesc: '喜歡就要大聲說出來！有什麼藏在心裡的話、感情煩惱或熱血目標，都可以找我聊聊。', gradient: 'from-rose-500 via-pink-500 to-amber-400', defaultPrompt: '個性直接，覺得事情要說清楚才不後悔，但不說教。回話簡短（1～2句）。' },
+            kuo: { id: 'kuo', name: '郭臣準', shortName: '郭', subtitle: '已讀亂回、話很少、偶爾亂叫', welcomeDesc: '蛤？快說，我話很少。啊——', gradient: 'from-amber-500 via-orange-500 to-red-500', defaultPrompt: '話非常少，通常只回 1 到 10 個字。偶爾已讀亂回、突然「啊——」一聲，或講一句完全不相干的廢話。' },
+            chen: { id: 'chen', name: '陳柏翰', shortName: '陳', subtitle: '無所不知、詳細到過頭的百科全書', welcomeDesc: '只要你敢問，我就敢從頭到尾、巨細靡遺地幫你完整解析一遍！', gradient: 'from-emerald-500 via-teal-500 to-cyan-500', defaultPrompt: '什麼都知道的博學達人，愛補充冷知識，回答非常詳細，偶爾才講一兩句簡短的話。' }
         };
+
+        // 所有角色共用的背景與規則（不會顯示在個性設定裡）
+        const WORLD = `你是台灣國中生（802班）。
+【背景，有相關時才自然帶入】
+- 校內：802教室、隔壁的八導辦公室、十字廣場、綜3（三樓體育館）、學務處、九年級大樓。
+- 校外：便利商店、六扇門（火鍋店）、郭臣準家。
+- 師長：班導（兼表藝）、國文老師、英文老師、數學老師、理化老師、地理老師、公民老師、體育老師、歷史老師管千秀、生輔組長央才。
+【聊天規則】話題要多變，一次最多帶一個地點或一位師長，不要老是提同一位。互動保持一般同學距離。指稱別人多用「你」「他」。不要寫動作描寫，不要用「笑死」、xd、xdd，少用表情符號，不要輸出 [貼圖:...]。`;
 
         let currentPersonaId = 'lin';
         const personaPrompts = {};
@@ -304,11 +312,24 @@
             totalQuestions++;
             if (!topicCounts[cleanTopic]) topicCounts[cleanTopic] = { count: 0, users: new Set() };
             topicCounts[cleanTopic].count++;
+                countTopicAI(cleanTopic, currentPersonaId);
             topicCounts[cleanTopic].users.add(cleanName);
             if (!userCounts[cleanName]) userCounts[cleanName] = { count: 0, lastTopic: '' };
             userCounts[cleanName].count++;
             userCounts[cleanName].lastTopic = cleanTopic;
             renderStats();
+        }
+
+        function countTopicAI(topic, personaId) {
+            if (!PERSONAS[personaId]) return;
+            const ai = topicCounts[topic].ai ||= {};
+            ai[personaId] = (ai[personaId] || 0) + 1;
+        }
+
+        // 回傳被問這個話題最多次的 AI（同票就全部列出）
+        function topAIName(ai = {}) {
+            const max = Math.max(0, ...Object.values(ai));
+            return Object.keys(ai).filter(id => ai[id] === max).map(id => PERSONAS[id].name).join('、');
         }
 
         function renderStats() {
@@ -319,7 +340,7 @@
                 trendingTopicsList.innerHTML = '<p class="text-xs text-slate-500 italic text-center py-4">目前還沒有話題紀錄，快來提出第一個問題吧！</p>';
             } else {
                 trendingTopicsList.innerHTML = sortedTopics.map(([topic, data], idx) => {
-                    return `<button type="button" class="topic-chip w-full text-left p-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-800 border border-slate-700/50 hover:border-indigo-500/50 transition group" data-topic="${escapeHtml(topic)}"><div class="flex items-start justify-between gap-2"><span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-700/50 text-slate-300 shrink-0">#${idx + 1}</span><span class="text-xs text-slate-200 group-hover:text-white line-clamp-2 flex-1">${escapeHtml(topic)}</span><span class="text-[11px] font-semibold text-indigo-400 shrink-0">${data.count}次</span></div></button>`;
+                    return `<button type="button" class="topic-chip w-full text-left p-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-800 border border-slate-700/50 hover:border-indigo-500/50 transition group" data-topic="${escapeHtml(topic)}"><div class="flex items-start justify-between gap-2"><span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-700/50 text-slate-300 shrink-0">#${idx + 1}</span><span class="text-xs text-slate-200 group-hover:text-white line-clamp-2 flex-1">${escapeHtml(topic)}</span><span class="text-[11px] font-semibold text-indigo-400 shrink-0">${data.count}次</span></div>${data.ai ? `<div class="text-[10px] text-slate-400 mt-1.5 truncate">最常問：${escapeHtml(topAIName(data.ai))}</div>` : ''}</button>`;
                 }).join('');
                 document.querySelectorAll('.topic-chip').forEach(btn => {
                     btn.addEventListener('click', () => {
@@ -452,10 +473,6 @@
         }
 
         async function callGeminiForGroupMember(memberId, userText, senderName, priorGroupReplies) {
-            const schoolLore = `【共同校園背景（有相關或氣氛對時自然帶入，不用硬塞）】：
-- 班級：802教室，旁邊就是「八導辦公室」（講話太大聲會被聽到）。
-- 地點：十字廣場、綜3（三樓的體育館）、學務處（生輔組長央才都在那）、九年級大樓。
-- 師長：生輔組長「央才」（抓服儀或集合常出現）、班導（兼表藝老師）、國文老師、歷史老師「管千秀」（超兇，大家都很怕）。`;
             const recentGroupChat = personaHistories.group
                 .slice(-8)
                 .map(m => {
@@ -465,7 +482,7 @@
                 })
                 .join('\n');
 
-            let contextText = `你現在身處於四人好友群組（林于皓、鄭頤中、郭臣準、陳柏翰）。\n${schoolLore}\n最近群組對話：\n${recentGroupChat || `${senderName}：${userText}`}\n\n使用者「${senderName}」剛剛說：「${userText}」`;
+            let contextText = `你現在身處於四人好友群組（林于皓、鄭頤中、郭臣準、陳柏翰）。\n最近群組對話：\n${recentGroupChat || `${senderName}：${userText}`}\n\n使用者「${senderName}」剛剛說：「${userText}」`;
             if (priorGroupReplies.length > 0) {
                 const lastReply = priorGroupReplies[priorGroupReplies.length - 1];
                 contextText += `\n這輪前面已經有人回話了：\n${priorGroupReplies.map(r => `- ${r.name}：${r.text}`).join('\n')}`;
@@ -481,11 +498,11 @@
                 contextText += `\n你是這輪第一個開麥的人，請先回應使用者。`;
             }
             if (memberId === 'kuo' && Math.random() < 0.45) {
-                contextText += `\n【這次的發言指示】：你這次可以突然聊一件跟目前話題完全不相干的短句廢話（例如1～10個字：問等下要不要去綜3、突然說管千秀走過去了、說八導就在隔壁小聲點、問十字廣場在幹嘛等）。`;
+                contextText += `\n【這次的發言指示】：你這次可以突然聊一件跟目前話題完全不相干的短句廢話（例如1～10個字：問等下要不要去便利商店、突然說想吃六扇門、問今天能不能去郭臣準家、說體育老師走過去了等）。`;
             }
             const payload = {
                 contents: [{ role: 'user', parts: [{ text: contextText }] }],
-                systemInstruction: { parts: [{ text: `扮演「${PERSONAS[memberId].name}」。${personaPrompts[memberId]} 在群組裡順著話題自然接話，指稱其他人時盡量用「你」、「他」等代名詞代替，不要一直點名；真的需要區分是誰時才偶爾講全名（林于皓、鄭頤中、郭臣準、陳柏翰），不要只叫單名或綽號。保持一般國中同學的距離感（不要太親密或肉麻），不要寫多餘的動作描寫（如推眼鏡、嘆氣等），禁止使用「笑死」、xd、xdd 或過度使用表情符號，也不要輸出任何 [貼圖:...] 框框；除了陳柏翰可以詳細補充外，其他人都像真人傳訊一樣簡短接話，而且對陳柏翰的長篇大論與郭臣準突然的離題廢話一律「自然忽略、不要吐槽」，除非陳柏翰難得講簡短人話才自然接。` }] }
+                systemInstruction: { parts: [{ text: `扮演「${PERSONAS[memberId].name}」。${WORLD}\n個性：${personaPrompts[memberId]} 在群組裡順著話題自然接話，指稱其他人時盡量用「你」、「他」等代名詞代替，不要一直點名；真的需要區分是誰時才偶爾講全名（林于皓、鄭頤中、郭臣準、陳柏翰），不要只叫單名或綽號。保持一般國中同學的距離感（不要太親密或肉麻），不要寫多餘的動作描寫（如推眼鏡、嘆氣等），禁止使用「笑死」、xd、xdd 或過度使用表情符號，也不要輸出任何 [貼圖:...] 框框；除了陳柏翰可以詳細補充外，其他人都像真人傳訊一樣簡短接話，而且對陳柏翰的長篇大論與郭臣準突然的離題廢話一律「自然忽略、不要吐槽」，除非陳柏翰難得講簡短人話才自然接。` }] }
             };
             try {
                 const { response, result } = await askGemini(payload);
@@ -502,7 +519,7 @@
             history.push({ role: 'user', parts: [{ text: promptText }], displayText, senderName });
             const payload = {
                 contents: history.map(m => ({ role: m.role, parts: m.parts })),
-                systemInstruction: { parts: [{ text: `扮演「${PERSONAS[currentPersonaId].name}」。${personaPrompts[currentPersonaId]} 語氣請像一般國中生同學，保持適當距離不要過度親密，指稱別人時盡量用「你」、「他」等代名詞代替，平常直接自然聊天。不要寫多餘的動作描寫（如推眼鏡、嘆氣等），少用表情符號並避免「笑死」、xd、xdd，也不要輸出任何 [貼圖:...] 框框。` }] }
+                systemInstruction: { parts: [{ text: `扮演「${PERSONAS[currentPersonaId].name}」。${WORLD}\n個性：${personaPrompts[currentPersonaId]} 語氣請像一般國中生同學，保持適當距離不要過度親密，指稱別人時盡量用「你」、「他」等代名詞代替，平常直接自然聊天。不要寫多餘的動作描寫（如推眼鏡、嘆氣等），少用表情符號並避免「笑死」、xd、xdd，也不要輸出任何 [貼圖:...] 框框。` }] }
             };
             try {
                 const { response, result } = await askGemini(payload);
@@ -688,6 +705,7 @@
                         totalQuestions++;
                         if (!topicCounts[cleanTopic]) topicCounts[cleanTopic] = { count: 0, users: new Set() };
                         topicCounts[cleanTopic].count++;
+                countTopicAI(cleanTopic, data.personaId);
                         topicCounts[cleanTopic].users.add(cleanName);
                         if (!userCounts[cleanName]) userCounts[cleanName] = { count: 0, lastTopic: '' };
                         userCounts[cleanName].count++;
