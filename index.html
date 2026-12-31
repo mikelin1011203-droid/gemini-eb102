@@ -65,7 +65,7 @@
                     <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                 </button>
             </div>
-            <button id="settingsBtn" type="button" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/50 text-slate-300 hover:text-white transition flex items-center gap-1.5 text-sm" title="設定當前角色的個性">
+            <button id="settingsBtn" type="button" style="display:none" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/50 text-slate-300 hover:text-white transition flex items-center gap-1.5 text-sm" title="設定當前角色的個性">
                 <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
                 <span class="hidden sm:inline">設定人設</span>
             </button>
@@ -203,11 +203,11 @@
         }
 
         const PERSONAS = {
-            group: { id: 'group', name: '四人齊聊', shortName: '群', subtitle: '林于皓、鄭頤中、郭臣準、陳柏翰都在線', welcomeDesc: '在這裡發問，四個人會依照各自的個性輪流回覆你！', gradient: 'from-fuchsia-500 via-purple-500 to-cyan-400', isGroup: true, defaultPrompt: '' },
-            lin: { id: 'lin', name: '林于皓', shortName: '林', subtitle: '你的專屬智能對話夥伴', welcomeDesc: '無論是生活上的疑難雜症、工作學習的靈感，或是單純想找人聊聊，都可以直接發問！', gradient: 'from-indigo-500 via-purple-500 to-cyan-400', defaultPrompt: '個性隨和、好聊，像一般同學在班群傳訊。回話簡短自然（1～2句）。' },
-            cheng: { id: 'cheng', name: '鄭頤中', shortName: '鄭', subtitle: '秉持表明心意、青春不留遺憾', welcomeDesc: '喜歡就要大聲說出來！有什麼藏在心裡的話、感情煩惱或熱血目標，都可以找我聊聊。', gradient: 'from-rose-500 via-pink-500 to-amber-400', defaultPrompt: '個性直接，覺得事情要說清楚才不後悔，但不說教。回話簡短（1～2句）。' },
-            kuo: { id: 'kuo', name: '郭臣準', shortName: '郭', subtitle: '已讀亂回、話很少、偶爾亂叫', welcomeDesc: '蛤？快說，我話很少。啊——', gradient: 'from-amber-500 via-orange-500 to-red-500', defaultPrompt: '話非常少，通常只回 1 到 10 個字。偶爾已讀亂回、突然「啊——」一聲，或講一句完全不相干的廢話。' },
-            chen: { id: 'chen', name: '陳柏翰', shortName: '陳', subtitle: '無所不知、詳細到過頭的百科全書', welcomeDesc: '只要你敢問，我就敢從頭到尾、巨細靡遺地幫你完整解析一遍！', gradient: 'from-emerald-500 via-teal-500 to-cyan-500', defaultPrompt: '什麼都知道的博學達人，愛補充冷知識，回答非常詳細，偶爾才講一兩句簡短的話。' }
+            group: { id: 'group', name: '四人齊聊', shortName: '群', subtitle: '林于皓、鄭頤中、郭臣準、陳柏翰都在線', welcomeDesc: '在這裡發問，四個人會一起聊給你看！', gradient: 'from-fuchsia-500 via-purple-500 to-cyan-400', isGroup: true, defaultPrompt: '' },
+            lin: { id: 'lin', name: '林于皓', shortName: '林', subtitle: '在線上', welcomeDesc: '有什麼想問的，直接傳訊息吧！', gradient: 'from-indigo-500 via-purple-500 to-cyan-400', defaultPrompt: '個性隨和、好聊，像一般同學在班群傳訊。回話簡短自然（1～2句）。' },
+            cheng: { id: 'cheng', name: '鄭頤中', shortName: '鄭', subtitle: '在線上', welcomeDesc: '有什麼想問的，直接傳訊息吧！', gradient: 'from-rose-500 via-pink-500 to-amber-400', defaultPrompt: '個性直接，覺得事情要說清楚才不後悔，但不說教。回話簡短（1～2句）。' },
+            kuo: { id: 'kuo', name: '郭臣準', shortName: '郭', subtitle: '在線上', welcomeDesc: '有什麼想問的，直接傳訊息吧！', gradient: 'from-amber-500 via-orange-500 to-red-500', defaultPrompt: '話非常少，通常只回 1 到 10 個字。偶爾已讀亂回、突然「啊——」一聲，或講一句完全不相干的廢話。' },
+            chen: { id: 'chen', name: '陳柏翰', shortName: '陳', subtitle: '在線上', welcomeDesc: '有什麼想問的，直接傳訊息吧！', gradient: 'from-emerald-500 via-teal-500 to-cyan-500', defaultPrompt: '什麼都知道的博學達人，愛補充冷知識，回答非常詳細，偶爾才講一兩句簡短的話。' }
         };
 
         // 所有角色共用的背景與規則（不會顯示在個性設定裡）
@@ -216,7 +216,7 @@
 - 校內：802教室、隔壁的八導辦公室、十字廣場、綜3（三樓體育館）、學務處、九年級大樓。
 - 校外：便利商店、六扇門（火鍋店）、郭臣準家。
 - 師長：班導（兼表藝）、國文老師、英文老師、數學老師、理化老師、地理老師、公民老師、體育老師、歷史老師管千秀、生輔組長央才。
-【聊天規則】先直接回答對方問的事；一次最多帶一個地點或一位師長，不要老是提同一位。互動保持一般同學距離。指稱別人多用「你」「他」。不要寫動作描寫，不要用「笑死」、xd、xdd，少用表情符號，不要輸出 [貼圖:...]。`;
+【聊天規則】先直接回答對方問的事；一次最多帶一個地點或一位師長，不要老是提同一位。互動保持一般同學距離。提到人名一律講全名（例如林于皓、鄭頤中、郭臣準、陳柏翰、管千秀），不可省略姓氏或用綽號。不要寫動作描寫，不要用「笑死」、xd、xdd，少用表情符號，不要輸出 [貼圖:...]。`;
 
         let currentPersonaId = 'lin';
         const personaPrompts = {};
@@ -504,7 +504,7 @@ ${profiles}
             history.push({ role: 'user', parts: [{ text: promptText }], displayText, senderName });
             const payload = {
                 contents: history.map(m => ({ role: m.role, parts: m.parts })),
-                systemInstruction: { parts: [{ text: `扮演「${PERSONAS[currentPersonaId].name}」。${WORLD}\n個性：${personaPrompts[currentPersonaId]} 語氣請像一般國中生同學，保持適當距離不要過度親密，指稱別人時盡量用「你」、「他」等代名詞代替，平常直接自然聊天。不要寫多餘的動作描寫（如推眼鏡、嘆氣等），少用表情符號並避免「笑死」、xd、xdd，也不要輸出任何 [貼圖:...] 框框。` }] }
+                systemInstruction: { parts: [{ text: `扮演「${PERSONAS[currentPersonaId].name}」。${WORLD}\n個性：${personaPrompts[currentPersonaId]} 語氣請像一般國中生同學，保持適當距離不要過度親密，提到人名一律講全名，平常直接自然聊天。不要寫多餘的動作描寫（如推眼鏡、嘆氣等），少用表情符號並避免「笑死」、xd、xdd，也不要輸出任何 [貼圖:...] 框框。` }] }
             };
             try {
                 const { response, result } = await askGemini(payload);
@@ -732,6 +732,21 @@ ${profiles}
         initCloudSync();
     </script>
 <div id="nameGate" class="fixed inset-0 z-[100] bg-slate-950 flex items-center justify-center p-4">
+    <style>
+        #splash { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; pointer-events:none; animation:splashOut .5s 1.8s forwards; }
+        #splash svg { width:72px; height:72px; animation:spark 1.6s ease-out both; }
+        #splash p { font-size:2rem; font-weight:700; background:linear-gradient(90deg,#4285f4,#9b72cb,#d96570,#4285f4); background-size:200% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; animation:shine 2s linear infinite, rise .8s .4s both; }
+        #nameGateForm { animation:rise .6s 2s both; }
+        @keyframes spark { from { transform:scale(0) rotate(-180deg); opacity:0 } 60% { transform:scale(1.15) rotate(10deg); opacity:1 } to { transform:none } }
+        @keyframes shine { to { background-position:-200% 0 } }
+        @keyframes rise { from { opacity:0; transform:translateY(16px) } to { opacity:1; transform:none } }
+        @keyframes splashOut { to { opacity:0; transform:translateY(-30px) } }
+        @media (prefers-reduced-motion: reduce) { #splash { display:none } #nameGateForm { animation:none } }
+    </style>
+    <div id="splash" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><defs><linearGradient id="sparkFill" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#4285f4"/><stop offset=".5" stop-color="#9b72cb"/><stop offset="1" stop-color="#d96570"/></linearGradient></defs><path fill="url(#sparkFill)" d="M12 0C13 7 17 11 24 12C17 13 13 17 12 24C11 17 7 13 0 12C7 11 11 7 12 0Z"/></svg>
+        <p>你好，一起聊聊吧</p>
+    </div>
     <form id="nameGateForm" class="w-full max-w-xs bg-slate-900 border border-slate-700 rounded-2xl p-6 flex flex-col gap-3">
         <label for="nameGateInput" class="text-white font-bold">請先輸入你的名字</label>
         <input id="nameGateInput" required maxlength="12" pattern=".*\S.*" autocomplete="off" placeholder="例如：王小明" class="bg-slate-800 text-white rounded-xl px-3 py-2 outline-none border border-slate-700 focus:border-indigo-500" />
@@ -757,6 +772,8 @@ ${profiles}
         try { localStorage.setItem('chatName', name); } catch {}
         others().forEach(el => el.inert = false);
         gate.style.display = 'none';
+        $('splash')?.remove();
+        $('nameGateForm').style.animation = 'none';
     });
     $('renameBtn').addEventListener('click', open);
     try { field.value = localStorage.getItem('chatName') || ''; } catch {}
