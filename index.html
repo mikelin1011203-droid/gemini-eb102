@@ -91,12 +91,9 @@
 
             <footer class="w-full max-w-4xl mx-auto px-4 sm:px-6 pb-4 sm:pb-6 pt-2 shrink-0">
                 <div class="flex items-center gap-2 mb-2 px-1">
-                    <div class="flex items-center gap-2 bg-slate-900/70 border border-slate-700/70 focus-within:border-indigo-500/80 rounded-xl px-3 py-1.5 transition">
-                        <i data-lucide="user" class="w-4 h-4 text-indigo-400 shrink-0"></i>
-                        <label for="userNameInput" class="text-xs text-slate-400 shrink-0">你的姓名</label>
-                        <input type="text" id="userNameInput" placeholder="例如：王小明" value="訪客" class="bg-transparent text-slate-100 placeholder-slate-500 text-xs sm:text-sm outline-none w-28 sm:w-36" />
-                    </div>
-                    <span class="text-[11px] text-slate-500 hidden sm:inline">你的每次提問都會計入熱門話題與活躍統計</span>
+                    <input type="hidden" id="userNameInput" />
+                    <span class="text-xs text-slate-400">你是：<span id="nameLabel" class="text-slate-100"></span></span>
+                    <button type="button" id="renameBtn" class="text-xs text-indigo-400 hover:underline">改名</button>
                 </div>
 
                 <form id="chatForm" class="relative flex items-end gap-2 bg-slate-900/80 backdrop-blur-md border border-slate-700/70 focus-within:border-indigo-500/80 rounded-2xl p-2 shadow-2xl transition">
@@ -120,7 +117,7 @@
                 </button>
             </div>
             <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-6">
-                <div class="grid grid-cols-2 gap-2.5">
+                <div class="hidden">
                     <div class="bg-slate-800/60 border border-slate-700/50 rounded-xl p-3 text-center">
                         <div id="totalQuestionsCount" class="text-xl font-bold text-indigo-400">0</div>
                         <div class="text-[11px] text-slate-400 mt-0.5">總提問數</div>
@@ -133,7 +130,7 @@
                 <div>
                     <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-1.5">
                         <i data-lucide="trending-up" class="w-3.5 h-3.5 text-emerald-400"></i>
-                        話題排行 (點擊可直接發問)
+                        熱門前 5 名（點擊發問）
                     </h3>
                     <div id="trendingTopicsList" class="flex flex-col gap-2">
                         <p class="text-xs text-slate-500 italic text-center py-4">目前還沒有話題紀錄，快來提出第一個問題吧！</p>
@@ -142,7 +139,7 @@
                 <div>
                     <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-1.5">
                         <i data-lucide="users" class="w-3.5 h-3.5 text-purple-400"></i>
-                        使用者提問統計
+                        提問王前 3 名
                     </h3>
                     <div id="userStatsList" class="flex flex-col gap-2">
                         <p class="text-xs text-slate-500 italic text-center py-4">尚無使用者紀錄</p>
@@ -189,6 +186,7 @@
     <script>
         lucide.createIcons();
 
+
         let toastTimer = null;
         function showToast(message) {
             const toast = document.getElementById('toast');
@@ -208,7 +206,7 @@
             group: { id: 'group', name: '四人齊聊', shortName: '群', subtitle: '林于皓、鄭頤中、郭臣準、陳柏翰都在線', welcomeDesc: '在這裡發問，四個人會依照各自的個性輪流回覆你！', gradient: 'from-fuchsia-500 via-purple-500 to-cyan-400', isGroup: true, defaultPrompt: '' },
             lin: { id: 'lin', name: '林于皓', shortName: '林', subtitle: '你的專屬智能對話夥伴', welcomeDesc: '無論是生活上的疑難雜症、工作學習的靈感，或是單純想找人聊聊，都可以直接發問！', gradient: 'from-indigo-500 via-purple-500 to-cyan-400', defaultPrompt: '你是「林于皓」，台灣國中生（802班），講話像一般國中同學在班群傳訊。簡短自然（1～2句），不要用「笑死」、xd、xdd 或太多表情符號。對同學保持一般朋友距離，不要過度親密或肉麻。指稱別人時優先用「你」、「他」等代名詞就好，不要一直叫名字（真的需要區分對象時再講全名）。不要輸出任何 [貼圖:...] 標記。你們平常都在802教室、旁邊就是八導辦公室，偶爾聊到十字廣場、綜3（三樓體育館）、學務處、九年級大樓，以及生輔組長央才、兼表藝老師的班導、國文老師、超兇的歷史老師管千秀。' },
             cheng: { id: 'cheng', name: '鄭頤中', shortName: '鄭', subtitle: '秉持表明心意、青春不留遺憾', welcomeDesc: '喜歡就要大聲說出來！有什麼藏在心裡的話、感情煩惱或熱血目標，都可以找我聊聊。', gradient: 'from-rose-500 via-pink-500 to-amber-400', defaultPrompt: '你是「鄭頤中」，台灣國中生（802班），個性直接、覺得事情要說清楚才不後悔。講話簡短像國中同學傳訊（1～2句），不要說教，不要用「笑死」、xd、xdd 或一堆表情符號。互動保持正常同學距離、不要太親密。指稱別人時優先用「你」、「他」等代名詞就好，不要一直叫名字（真的需要區分對象時再講全名）。不要輸出任何 [貼圖:...] 標記。你們平常在802教室、旁邊是八導辦公室，偶爾提到十字廣場、綜3（三樓體育館）、學務處、九年級大樓，以及生輔組長央才、兼表藝的班導、國文老師、超兇的歷史老師管千秀。' },
-            kuo: { id: 'kuo', name: '郭臣準', shortName: '郭', subtitle: '已讀亂回、話很少、偶爾亂叫', welcomeDesc: '蛤？快說，我話很少。啊——', gradient: 'from-amber-500 via-orange-500 to-red-500', defaultPrompt: '你是「郭臣準」，台灣國中生（802班），話非常少，通常只回 1 到 10 個字。大多數時候會簡短順著話題回一句，偶爾（不是每次）才已讀亂回、突然「啊——」一聲或講一句短廢話。不要用「笑死」、xd、xdd 或一堆表情符號，不要太親密。指稱別人時優先用「你」、「他」等代名詞，平常直接接話就好。不要輸出任何 [貼圖:...] 標記。平常在802教室、綜3或十字廣場晃，知道八導辦公室就在教室旁、央才在學務處、管千秀很兇。' },
+            kuo: { id: 'kuo', name: '郭臣準', shortName: '郭', subtitle: '已讀亂回、話很少、偶爾亂叫', welcomeDesc: '蛤？快說，我話很少。啊——', gradient: 'from-amber-500 via-orange-500 to-red-500', defaultPrompt: '你是「郭臣準」，台灣國中生（802班），話非常少，通常只回 1 到 10 個字。偶爾已讀亂回、突然「啊——」一聲，或突然講一句完全跟目前話題不相干的廢話（例如突然問綜3有沒有開、午餐吃什麼、央才在不在、筆不見之類的）。不要用「笑死」、xd、xdd 或一堆表情符號，不要太親密。指稱別人時優先用「你」、「他」等代名詞，平常直接接話就好。不要輸出任何 [貼圖:...] 標記。平常在802教室、綜3或十字廣場晃，知道八導辦公室就在教室旁、央才在學務處、管千秀很兇。' },
             chen: { id: 'chen', name: '陳柏翰', shortName: '陳', subtitle: '無所不知、詳細到過頭的百科全書', welcomeDesc: '只要你敢問，我就敢從頭到尾、巨細靡遺地幫你完整解析一遍！', gradient: 'from-emerald-500 via-teal-500 to-cyan-500', defaultPrompt: '你是「陳柏翰」，台灣國中生（802班），問什麼都知道的超級博學達人，回答會非常詳細（偶爾才講一兩句簡短人話）。講話像愛補充冷知識的國中同學，不要用「笑死」、xd、xdd 或太多表情符號，不要寫「推眼鏡」等動作描寫，互動保持普通同學距離。指稱別人時優先用「你」、「他」等代名詞就好，平常直接順著聊。不要輸出任何 [貼圖:...] 標記。你們平常都在802教室（旁邊是八導辦公室），偶爾會提到十字廣場、綜3（三樓體育館）、學務處的生輔組長央才、九年級大樓、兼表藝的班導、國文老師、超兇的歷史老師管千秀。' }
         };
 
@@ -316,13 +314,12 @@
         function renderStats() {
             totalQuestionsCount.textContent = totalQuestions;
             totalUsersCount.textContent = Object.keys(userCounts).length;
-            const sortedTopics = Object.entries(topicCounts).sort((a, b) => b[1].count - a[1].count).slice(0, 8);
+            const sortedTopics = Object.entries(topicCounts).sort((a, b) => b[1].count - a[1].count).slice(0, 5);
             if (sortedTopics.length === 0) {
                 trendingTopicsList.innerHTML = '<p class="text-xs text-slate-500 italic text-center py-4">目前還沒有話題紀錄，快來提出第一個問題吧！</p>';
             } else {
                 trendingTopicsList.innerHTML = sortedTopics.map(([topic, data], idx) => {
-                    const userListText = Array.from(data.users).join('、');
-                    return `<button type="button" class="topic-chip w-full text-left p-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-800 border border-slate-700/50 hover:border-indigo-500/50 transition group" data-topic="${escapeHtml(topic)}"><div class="flex items-start justify-between gap-2"><span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-700/50 text-slate-300 shrink-0">#${idx + 1}</span><span class="text-xs text-slate-200 group-hover:text-white line-clamp-2 flex-1">${escapeHtml(topic)}</span><span class="text-[11px] font-semibold text-indigo-400 shrink-0">${data.count}次</span></div><div class="text-[10px] text-slate-400 mt-1.5 truncate">提問者：${escapeHtml(userListText)}</div></button>`;
+                    return `<button type="button" class="topic-chip w-full text-left p-2.5 rounded-xl bg-slate-800/60 hover:bg-slate-800 border border-slate-700/50 hover:border-indigo-500/50 transition group" data-topic="${escapeHtml(topic)}"><div class="flex items-start justify-between gap-2"><span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-700/50 text-slate-300 shrink-0">#${idx + 1}</span><span class="text-xs text-slate-200 group-hover:text-white line-clamp-2 flex-1">${escapeHtml(topic)}</span><span class="text-[11px] font-semibold text-indigo-400 shrink-0">${data.count}次</span></div></button>`;
                 }).join('');
                 document.querySelectorAll('.topic-chip').forEach(btn => {
                     btn.addEventListener('click', () => {
@@ -332,11 +329,11 @@
                 });
             }
 
-            const sortedUsers = Object.entries(userCounts).sort((a, b) => b[1].count - a[1].count);
+            const sortedUsers = Object.entries(userCounts).sort((a, b) => b[1].count - a[1].count).slice(0, 3);
             if (sortedUsers.length === 0) {
                 userStatsList.innerHTML = '<p class="text-xs text-slate-500 italic text-center py-4">尚無使用者紀錄</p>';
             } else {
-                userStatsList.innerHTML = sortedUsers.map(([name, data]) => `<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-800/40 border border-slate-700/40"><div class="flex items-center gap-2 min-w-0"><div class="w-6 h-6 rounded-full bg-indigo-500/30 border border-indigo-400/30 flex items-center justify-center text-[11px] font-bold text-indigo-200 shrink-0">${escapeHtml(name.charAt(0))}</div><div class="min-w-0"><div class="text-xs font-medium text-slate-200 truncate">${escapeHtml(name)}</div><div class="text-[10px] text-slate-500 truncate">最近問：${escapeHtml(data.lastTopic)}</div></div></div><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 shrink-0">${data.count} 則</span></div>`).join('');
+                userStatsList.innerHTML = sortedUsers.map(([name, data]) => `<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-800/40 border border-slate-700/40"><div class="flex items-center gap-2 min-w-0"><div class="w-6 h-6 rounded-full bg-indigo-500/30 border border-indigo-400/30 flex items-center justify-center text-[11px] font-bold text-indigo-200 shrink-0">${escapeHtml(name.charAt(0))}</div><div class="min-w-0"><div class="text-xs font-medium text-slate-200 truncate">${escapeHtml(name)}</div></div></div><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 shrink-0">${data.count} 則</span></div>`).join('');
             }
         }
 
@@ -455,55 +452,40 @@
         }
 
         async function callGeminiForGroupMember(memberId, userText, senderName, priorGroupReplies) {
-            const schoolLore = `【共同校園背景（僅在話題相關時自然帶入，完全不要硬塞）】：
+            const schoolLore = `【共同校園背景（有相關或氣氛對時自然帶入，不用硬塞）】：
 - 班級：802教室，旁邊就是「八導辦公室」（講話太大聲會被聽到）。
 - 地點：十字廣場、綜3（三樓的體育館）、學務處（生輔組長央才都在那）、九年級大樓。
-- 師長：生輔組長「央才」、班導（兼表藝老師）、國文老師、歷史老師「管千秀」（超兇，大家都很怕）。`;
-
-            // 取得最近 10 則對話，讓上下文連貫
+- 師長：生輔組長「央才」（抓服儀或集合常出現）、班導（兼表藝老師）、國文老師、歷史老師「管千秀」（超兇，大家都很怕）。`;
             const recentGroupChat = personaHistories.group
-                .slice(-10)
+                .slice(-8)
                 .map(m => {
-                    if (m.role === 'user') return `[${m.senderName || senderName}]：${m.displayText || m.parts?.[0]?.text || ''}`;
+                    if (m.role === 'user') return `${m.senderName || senderName}：${m.displayText || m.parts?.[0]?.text || ''}`;
                     const speakerName = PERSONAS[m.personaId]?.name || '成員';
-                    return `[${speakerName}]：${m.parts?.[0]?.text || ''}`;
+                    return `${speakerName}：${m.parts?.[0]?.text || ''}`;
                 })
                 .join('\n');
 
-            let contextText = `你現在身處四人好友群組（林于皓、鄭頤中、郭臣準、陳柏翰）。\n${schoolLore}\n\n【最近群組對話紀錄】：\n${recentGroupChat || `[${senderName}]：${userText}`}\n\n【當前這輪的核心話題】：\n使用者「${senderName}」剛剛說：「${userText}」`;
-
+            let contextText = `你現在身處於四人好友群組（林于皓、鄭頤中、郭臣準、陳柏翰）。\n${schoolLore}\n最近群組對話：\n${recentGroupChat || `${senderName}：${userText}`}\n\n使用者「${senderName}」剛剛說：「${userText}」`;
             if (priorGroupReplies.length > 0) {
                 const lastReply = priorGroupReplies[priorGroupReplies.length - 1];
-                contextText += `\n\n【這輪前面的人已經回話了】：\n${priorGroupReplies.map(r => `- ${r.name}：${r.text}`).join('\n')}`;
+                contextText += `\n這輪前面已經有人回話了：\n${priorGroupReplies.map(r => `- ${r.name}：${r.text}`).join('\n')}`;
                 const chenSpokeLikeHuman = lastReply.name === '陳柏翰' && lastReply.text.length <= 22;
                 if (memberId !== 'chen' && lastReply.name === '陳柏翰' && !chenSpokeLikeHuman) {
-                    contextText += `\n\n【互動規則】：陳柏翰剛剛講了一長串，請你「直接針對使用者原本的問題」或「順著更前面的人的話題」自然回覆，不用吐槽他話多。`;
+                    contextText += `\n【重要互動規則】：剛剛陳柏翰又講了一長串，請你「自然忽略」他！絕對不要吐槽他、不要嫌他話多、也不要提到他，就當作沒看到那句話，直接順著前面的話題或回其他人／使用者就好。`;
                 } else if (memberId !== 'kuo' && lastReply.name === '郭臣準') {
-                    contextText += `\n\n【互動規則】：如果郭臣準剛剛講了無關的廢話或亂叫，請直接忽略他的廢話，針對使用者「${senderName}」剛剛的問題「${userText}」認真接話，不要跟著離題。`;
+                    contextText += `\n【重要互動規則】：如果剛剛郭臣準講了跟原本話題不相干的廢話、已讀亂回或突然亂叫，請你一樣「自然忽略」他！不要吐槽、不要接他的離題梗、也不要提到他，直接當作沒看到，繼續回原本的話題就好。`;
                 } else {
-                    contextText += `\n\n【互動規則】：請務必緊扣使用者的問題「${userText}」以及前面的對話脈絡自然接話（可以附和、補充、吐槽話題本身或反問）。**絕對不要講跟目前話題無關的東西，也不要重複前面已經講過一模一樣的話。**`;
+                    contextText += `\n請順著上面的話題自然接話（可以補充或反問；如果剛才是陳柏翰難得講簡短人話，可以正常接一句，但平常不要特別吐槽他），不用每次開頭都叫出前一個人的名字。`;
                 }
             } else {
-                contextText += `\n\n【互動規則】：你是這輪第一個發言的人，請直接針對「${senderName}」說的「${userText}」自然回應。`;
+                contextText += `\n你是這輪第一個開麥的人，請先回應使用者。`;
             }
-
-            // 降低郭臣準完全離題的機率，讓整體聊天更順暢
-            if (memberId === 'kuo' && Math.random() < 0.2) {
-                contextText += `\n\n【郭臣準本次特別指示】：你這次可以突然講一句跟目前話題無關的短廢話（1～10字內，例如問綜3有沒有開、突然說管千秀來了、問筆不見等）。`;
+            if (memberId === 'kuo' && Math.random() < 0.45) {
+                contextText += `\n【這次的發言指示】：你這次可以突然聊一件跟目前話題完全不相干的短句廢話（例如1～10個字：問等下要不要去綜3、突然說管千秀走過去了、說八導就在隔壁小聲點、問十字廣場在幹嘛等）。`;
             }
-
             const payload = {
                 contents: [{ role: 'user', parts: [{ text: contextText }] }],
-                systemInstruction: {
-                    parts: [{
-                        text: `你正在扮演「${PERSONAS[memberId].name}」。${personaPrompts[memberId]}
-【對話連貫性鐵律】：
-1. 必須看懂使用者與上一則對話在聊什麼，回答要切題、自然、前後連貫，絕對不能牛頭不對馬嘴。
-2. 像真人在 LINE 群組傳訊息一樣聊天，不要寫「推眼鏡、嘆氣」等動作描寫，不要輸出 [貼圖:...] 標記。
-3. 指稱別人優先用「你」、「他」等代名詞，平常直接接話，不要每句開頭都硬叫對方全名。
-4. 禁止使用「笑死」、xd、xdd 或大量表情符號，保持一般國中同學的自然距離感。`
-                    }]
-                }
+                systemInstruction: { parts: [{ text: `扮演「${PERSONAS[memberId].name}」。${personaPrompts[memberId]} 在群組裡順著話題自然接話，指稱其他人時盡量用「你」、「他」等代名詞代替，不要一直點名；真的需要區分是誰時才偶爾講全名（林于皓、鄭頤中、郭臣準、陳柏翰），不要只叫單名或綽號。保持一般國中同學的距離感（不要太親密或肉麻），不要寫多餘的動作描寫（如推眼鏡、嘆氣等），禁止使用「笑死」、xd、xdd 或過度使用表情符號，也不要輸出任何 [貼圖:...] 框框；除了陳柏翰可以詳細補充外，其他人都像真人傳訊一樣簡短接話，而且對陳柏翰的長篇大論與郭臣準突然的離題廢話一律「自然忽略、不要吐槽」，除非陳柏翰難得講簡短人話才自然接。` }] }
             };
             try {
                 const { response, result } = await askGemini(payload);
@@ -520,15 +502,7 @@
             history.push({ role: 'user', parts: [{ text: promptText }], displayText, senderName });
             const payload = {
                 contents: history.map(m => ({ role: m.role, parts: m.parts })),
-                systemInstruction: {
-                    parts: [{
-                        text: `扮演「${PERSONAS[currentPersonaId].name}」。${personaPrompts[currentPersonaId]}
-【對話連貫性鐵律】：
-1. 請緊扣對方問的問題與前面的對話上下文，回答必須切題、有邏輯、前後連貫，絕對不要答非所問或牛頭不對馬嘴。
-2. 語氣像一般國中同學傳訊聊天，自然簡短，不要寫多餘的動作描寫（如推眼鏡、嘆氣等）。
-3. 指稱別人優先用「你」、「他」等代名詞，少用表情符號並避免「笑死」、xd、xdd，也不要輸出任何 [貼圖:...] 框框。`
-                    }]
-                }
+                systemInstruction: { parts: [{ text: `扮演「${PERSONAS[currentPersonaId].name}」。${personaPrompts[currentPersonaId]} 語氣請像一般國中生同學，保持適當距離不要過度親密，指稱別人時盡量用「你」、「他」等代名詞代替，平常直接自然聊天。不要寫多餘的動作描寫（如推眼鏡、嘆氣等），少用表情符號並避免「笑死」、xd、xdd，也不要輸出任何 [貼圖:...] 框框。` }] }
             };
             try {
                 const { response, result } = await askGemini(payload);
@@ -630,7 +604,7 @@
                 userProfileChip.classList.add('flex');
                 userAvatarImg.src = user.photoURL || 'https://placehold.co/64x64/6366f1/ffffff?text=U';
                 userDisplayNameText.textContent = user.displayName || '已登入使用者';
-                if (user.displayName && userNameInput) userNameInput.value = user.displayName;
+                if (user.displayName && userNameInput) { userNameInput.value = user.displayName; document.getElementById('nameLabel').textContent = user.displayName; }
             } else {
                 window.currentGoogleUser = null;
                 authBtn.classList.remove('hidden');
@@ -745,5 +719,37 @@
 
         initCloudSync();
     </script>
+<div id="nameGate" class="fixed inset-0 z-[100] bg-slate-950 flex items-center justify-center p-4">
+    <form id="nameGateForm" class="w-full max-w-xs bg-slate-900 border border-slate-700 rounded-2xl p-6 flex flex-col gap-3">
+        <label for="nameGateInput" class="text-white font-bold">請先輸入你的名字</label>
+        <input id="nameGateInput" required maxlength="12" pattern=".*\S.*" autocomplete="off" placeholder="例如：王小明" class="bg-slate-800 text-white rounded-xl px-3 py-2 outline-none border border-slate-700 focus:border-indigo-500" />
+        <button class="bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl py-2">開始聊天</button>
+    </form>
+</div>
+<script>
+(() => {
+    const $ = id => document.getElementById(id);
+    const gate = $('nameGate'), field = $('nameGateInput'), hidden = $('userNameInput');
+    const others = () => [...document.body.children].filter(el => el !== gate && el.tagName !== 'SCRIPT');
+    function open() {
+        gate.style.display = 'flex';
+        others().forEach(el => el.inert = true);
+        field.focus();
+    }
+    $('nameGateForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = field.value.trim();
+        if (!name) return;
+        hidden.value = name;
+        $('nameLabel').textContent = name;
+        try { localStorage.setItem('chatName', name); } catch {}
+        others().forEach(el => el.inert = false);
+        gate.style.display = 'none';
+    });
+    $('renameBtn').addEventListener('click', open);
+    try { field.value = localStorage.getItem('chatName') || ''; } catch {}
+    open();
+})();
+</script>
 </body>
 </html>
