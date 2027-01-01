@@ -225,7 +225,7 @@
 - 校外：校外的 7-11、六扇門（火鍋店）、郭臣隼家。
 - 師長：班導（兼表藝）、國文老師、英文老師、數學老師、理化老師、地理老師、公民老師、體育老師、歷史老師、生輔組長央才。
 - 黃永希（綽號羅德里克）是 802 班同學，只當話題提及，不在群組裡發言。
-- 802 班同學名單與特色（只在話題相關時偶爾提到，一律用全名；特色只用來讓聊天自然，不可以嘲笑、編造八卦或感情事）：王武淯（體育很好）、王紹桓（沉默寡言）、吳羿辰（三好學生）、吳淯宸、李宇軒（情緒起伏較大）、林于皓（掰手腕常被郭臣隼秒殺）、林庭徽（腦袋不錯、科資班）、邱翌洵、莊晉睿（內向）、郭臣隼（掰手腕強）、陳品勳、陳柏翰（科資班）、喻承晞（幽默風趣，「騎著鄭頤中的野豬騎士」）、黃永希（活潑開朗）、蔡議德（跟女生相處得很好）、鄭頤中（喜歡接句子，例如聽到「5除4剩……」就接「盛年不重來」）、朱妍潔、李懿家（活潑外向）、周子恩（很喜歡跳舞）、施姸君（科資班）、張如槿（體育極好、活潑）、郭品樂（成績超好）、陳佑萱（幽默、好聊）、陳韻耘（很會畫畫）、陶綵彤（很會畫畫）、辜翊媞（喜歡看動漫）、黃郁芯（上課愛睡覺）、劉霓、鍾子晴（很會畫畫、愛看動漫）。
+- 802 班同學名單與特色（只在話題相關時偶爾提到，一律用全名；特色只用來讓聊天自然，不可以嘲笑、編造八卦或感情事）：王武淯（體育很好）、王紹桓（沉默寡言）、吳羿辰（三好學生）、吳淯宸、李宇軒（情緒起伏較大）、林于皓（掰手腕常被郭臣隼秒殺）、林庭徽（腦袋不錯、科資班）、邱翌洵、莊晉睿（內向）、郭臣隼（掰手腕強）、陳品勳、陳柏翰（科資班）、喻承晞（幽默風趣，常騎著鄭頤中扮演野豬騎士）、黃永希（活潑開朗）、蔡議德（跟女生相處得很好）、鄭頤中（喜歡接句子，例如聽到「5除4剩……」就接「盛年不重來」）、朱妍潔、李懿家（活潑外向）、周子恩（很喜歡跳舞）、施姸君（科資班）、張如槿（體育極好、活潑）、郭品樂（成績超好）、陳佑萱（幽默、好聊）、陳韻耘（很會畫畫）、陶綵彤（很會畫畫）、辜翊媞（喜歡看動漫）、黃郁芯（上課愛睡覺）、劉霓、鍾子晴（很會畫畫、愛看動漫）。
 - 可以聊的話題：段考、作業、社團、遊戲、音樂、影片、運動、午餐、週末計畫、班級活動。
 - 光武國中的特色活動（可當話題，聊感想、期待、準備，不要一次講好幾個，也不要自己編日期）：
   法拉第單車環島（暑假；行前有體能訓練和模擬路騎，自組或整理單車、沿途到國中小教科學實驗、打地舖過夜、爬坡很累）、
@@ -243,7 +243,22 @@
         let sceneIndex = Math.floor(Math.random() * SCENES.length);
         // 場景固定不變，只有提問裡講到別的地點時才換
         const PLACE_WORDS = [/7-?11|超商|seven/i, /六扇門/, /郭臣隼家/, /綜3|體育館/, /十字廣場/, /回家路上|放學路上/, /在家|傳訊/];
+        let scenePeriod = '';
+        function timeScenes() {
+            const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Taipei' }));
+            const h = now.getHours();
+            const off = now.getDay() % 6 === 0 || (now.getMonth() === 0 && now.getDate() === 1);
+            if (h >= 21 || h < 7) return ['night', [6]];
+            if (off) return ['off', [1, 2, 0]];
+            if (h < 16) return ['school', [3, 4]];
+            return ['after', [5, 0, 6]];
+        }
         function nextScene(text = '') {
+            const [period, list] = timeScenes();
+            if (period !== scenePeriod) {
+                scenePeriod = period;
+                sceneIndex = list[Math.floor(Math.random() * list.length)];
+            }
             const found = PLACE_WORDS.findIndex(re => re.test(text));
             if (found !== -1) sceneIndex = found;
             return SCENES[sceneIndex];
@@ -325,11 +340,13 @@
                 welcomeSection.classList.add('hidden');
                 history.forEach(item => {
                     if (item.role === 'system') return appendSystem(item.parts[0].text);
-                    if (item.role === 'user') appendMessage('user', item.displayText || item.parts[0].text, item.senderName || '訪客');
-                    else appendMessage('model', item.parts[0].text, '訪客', item.personaId || personaId);
+                    if (item.role === 'user') appendMessage('user', item.displayText || item.parts[0].text, item.senderName || '訪客', null, item.time, item.quote);
+                    else appendMessage('model', item.parts[0].text, '訪客', item.personaId || personaId, item.time);
                 });
             }
             renderMemberBar();
+            setReply(null);
+            scrollToBottom();
             showToast(`已切換至「${p.name}」`);
         }
 
@@ -461,11 +478,15 @@
                 .trim();
         }
 
-        function scrollToBottom() {
-            chatContainer.scrollTo({ top: chatContainer.scrollHeight, behavior: 'smooth' });
+        function nearBottom() {
+            return chatContainer.scrollHeight - chatContainer.scrollTop - chatContainer.clientHeight < 120;
+        }
+        function scrollToBottom(stick = true) {
+            if (stick) chatContainer.scrollTop = chatContainer.scrollHeight;
         }
 
-        function appendMessage(role, text, senderName = '訪客', personaIdOverride = null) {
+        function appendMessage(role, text, senderName = '訪客', personaIdOverride = null, time = Date.now(), quote = null) {
+            const stick = role === 'user' || nearBottom();
             welcomeSection.classList.add('hidden');
             const p = PERSONAS[personaIdOverride || currentPersonaId] || PERSONAS.lin;
             const wrapper = document.createElement('div');
@@ -478,8 +499,24 @@
             } else {
                 wrapper.innerHTML = `<div class="flex items-start gap-3 max-w-[90%] sm:max-w-[80%]"><div class="w-8 h-8 rounded-full bg-gradient-to-br ${p.gradient} flex items-center justify-center shrink-0 text-white font-bold text-sm shadow-md mt-1">${avatarHtmlFor(p)}</div><div class="flex flex-col items-start min-w-0"><span class="text-[11px] text-slate-400 mb-1 px-1">${p.name}</span><div class="bg-slate-800/80 border border-slate-700/60 text-slate-100 rounded-2xl rounded-tl-sm px-4 py-3 shadow-md text-sm sm:text-base leading-relaxed">${formatMessage(text)}</div></div></div>`;
             }
+            const column = wrapper.querySelector('div.flex-col');
+            const label = column?.querySelector('span');
+            const bubble = column?.lastElementChild;
+            if (label) label.textContent += `　${new Date(time).toLocaleTimeString('zh-TW', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', hour12: false })}`;
+            if (bubble) {
+                const name = role === 'user' ? senderName : p.name;
+                bubble.style.cursor = 'pointer';
+                bubble.title = '點一下回覆';
+                bubble.addEventListener('click', () => { if (!String(getSelection())) setReply({ name, text }); });
+                if (quote) {
+                    const q = document.createElement('div');
+                    q.className = 'text-[11px] text-slate-400 border-l-2 border-slate-500 pl-2 mb-1 max-w-full truncate';
+                    q.textContent = `回覆 ${quote.name}：${quote.text}`;
+                    bubble.before(q);
+                }
+            }
             messagesList.appendChild(wrapper);
-            scrollToBottom();
+            scrollToBottom(stick);
         }
 
         function showTypingIndicator(personaIdOverride = null) {
@@ -488,8 +525,9 @@
             wrapper.id = 'typingIndicator';
             wrapper.className = 'flex items-start gap-3 w-full message-animate';
             wrapper.innerHTML = `<div class="w-8 h-8 rounded-full bg-gradient-to-br ${p.gradient} flex items-center justify-center shrink-0 text-white font-bold text-sm shadow-md mt-1">${avatarHtmlFor(p)}</div><div class="flex flex-col items-start"><span class="text-[11px] text-slate-400 mb-1 px-1">${p.name} 正在輸入...</span><div class="bg-slate-800/80 border border-slate-700/60 rounded-2xl rounded-tl-sm px-4 py-3.5 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-indigo-400 typing-dot"></span><span class="w-2 h-2 rounded-full bg-purple-400 typing-dot"></span><span class="w-2 h-2 rounded-full bg-cyan-400 typing-dot"></span></div></div>`;
+            const stick = nearBottom();
             messagesList.appendChild(wrapper);
-            scrollToBottom();
+            scrollToBottom(stick);
         }
 
         function removeTypingIndicator() {
@@ -539,6 +577,7 @@
                 .map(m => m.role === 'system' ? `（系統：${m.parts[0].text}）` : `${m.role === 'user' ? m.senderName : PERSONAS[m.personaId]?.name}：${m.parts[0].text}`)
                 .join('\n');
             const profiles = [...groupMembers].map(id => `- ${PERSONAS[id].name}：${personaPrompts[id]}`).join('\n');
+            const kickNow = !userText.startsWith('（群組事件') && Math.random() < 0.35;
             const payload = {
                 contents: [{ role: 'user', parts: [{ text: `之前的對話（只供參考）：\n${recent || '（無）'}\n\n現在「${senderName}」問：「${userText}」` }] }],
                 systemInstruction: { parts: [{ text: `${WORLD}
@@ -554,7 +593,12 @@ ${profiles}
 4. 陳柏翰最多詳細講一次（3 句以內），其他發言都很短。
 5. 每行一則，格式「姓名：內容」，不要其他文字。
 9. 提到任何成員都用全名（林于皓、鄭頤中、郭臣隼、陳柏翰），不可只叫名字或綽號。
-10. 像真的群組一樣，偶爾（不是每次）可以有一個小互動，整行寫成「姓名：[踢出 全名]」「姓名：[邀請 全名]」或「姓名：[收回]」。踢人只能是開玩笑、有前因（例如洗版），通常過幾句就有人邀請回來，不可以用來排擠或嘲笑人。目前不在群組的人：${GROUP_MEMBER_IDS.filter(i => !groupMembers.has(i)).map(i => PERSONAS[i].name).join('、') || '無'}。` }] }
+10. 像真的群組一樣，偶爾（不是每次）可以有一個小互動，整行寫成「姓名：[踢出 全名]」「姓名：[邀請 全名]」或「姓名：[收回]」。踢人只能是開玩笑、有前因（例如洗版），通常過幾句就有人邀請回來，不可以用來排擠或嘲笑人。
+11. 鄭頤中偶爾在別人的句子剛好能接時，默默丟一句接龍（很短），其他人多半直接無視，不解釋、不吐槽。
+12. 陳柏翰長篇補充時，其他人當作沒看到，繼續原本話題；他正常、簡短地討論時，大家照常回他。
+13. 若問題是回覆某個人說的話，而那個人在群組裡，第一句由他回。
+${kickNow ? '14. 這次要安排一次角色互踢：由某人開玩笑地把另一人踢出，幾句之後再由某人邀請回來。' : ''}
+目前不在群組的人：${GROUP_MEMBER_IDS.filter(i => !groupMembers.has(i)).map(i => PERSONAS[i].name).join('、') || '無'}。` }] }
             };
             const { result } = await askGemini(payload);
             const text = result.candidates?.[0]?.content?.parts?.map(x => x.text || '').join('') || '';
@@ -565,9 +609,9 @@ ${profiles}
             }).filter(Boolean).slice(0, 12);
         }
 
-        async function callGeminiAPI(promptText, displayText, senderName) {
+        async function callGeminiAPI(promptText, displayText, senderName, quote = null) {
             const history = personaHistories[currentPersonaId];
-            history.push({ role: 'user', parts: [{ text: promptText }], displayText, senderName });
+            history.push({ role: 'user', parts: [{ text: promptText }], displayText, senderName, quote, time: Date.now() });
             const payload = {
                 contents: history.map(m => ({ role: m.role, parts: m.parts })),
                 systemInstruction: { parts: [{ text: `扮演「${PERSONAS[currentPersonaId].name}」。${WORLD}\n個性：${personaPrompts[currentPersonaId]}\n現在時間：${nowText()}\n目前場景：${nextScene(personaHistories[currentPersonaId].filter(m => m.role === 'user').at(-1)?.parts[0].text)}。不可以自己換地點。語氣請像一般國中生同學，保持適當距離不要過度親密，提到人名一律講全名。這是一對一私訊，稱呼對方一律用「你」，不要叫對方的名字。平常直接自然聊天。不要寫多餘的動作描寫（如推眼鏡、嘆氣等），少用表情符號並避免「笑死」、xd、xdd，也不要輸出任何 [貼圖:...] 框框。` }] }
@@ -580,7 +624,7 @@ ${profiles}
                     return `連線失敗：${msg}`;
                 }
                 const replyText = fullNames(result.candidates?.[0]?.content?.parts?.[0]?.text || '連線稍微出了點狀況，請稍後再試。');
-                history.push({ role: 'model', parts: [{ text: replyText }] });
+                history.push({ role: 'model', parts: [{ text: replyText }], time: Date.now() });
                 return replyText;
             } catch (err) {
                 history.pop();
@@ -588,6 +632,20 @@ ${profiles}
                 return '現在伺服器有點忙，等一下再傳一次。';
             }
         }
+
+        // ===== 回覆某則訊息 =====
+        let replyTo = null;
+        const replyBar = document.createElement('button');
+        replyBar.type = 'button';
+        replyBar.className = 'hidden w-full text-left text-xs text-slate-300 px-4 py-2 border-t border-slate-700 truncate shrink-0';
+        chatContainer.after(replyBar);
+        function setReply(target) {
+            replyTo = target;
+            replyBar.classList.toggle('hidden', !target);
+            replyBar.textContent = target ? `✕　回覆 ${target.name}：${target.text}` : '';
+            if (target) userInput.focus();
+        }
+        replyBar.addEventListener('click', () => setReply(null));
 
         // ===== 群組成員、踢人與邀請 =====
         const groupMembers = new Set(GROUP_MEMBER_IDS);
@@ -615,8 +673,9 @@ ${profiles}
             const div = document.createElement('div');
             div.className = 'w-full text-center text-[11px] text-slate-500 message-animate';
             div.textContent = text;
+            const stick = nearBottom();
             messagesList.appendChild(div);
-            scrollToBottom();
+            scrollToBottom(stick);
         }
 
         function addSystem(text) {
@@ -655,8 +714,9 @@ ${profiles}
                     continue;
                 }
                 const reply = fullNames(text);
-                personaHistories.group.push({ role: 'model', parts: [{ text: reply }], personaId: id });
-                appendMessage('model', reply, '訪客', id);
+                const time = Date.now();
+                personaHistories.group.push({ role: 'model', parts: [{ text: reply }], personaId: id, time });
+                appendMessage('model', reply, '訪客', id, time);
             }
         }
 
@@ -694,19 +754,21 @@ ${profiles}
             isGenerating = true;
             sendBtn.disabled = true;
             userInput.value = '';
+            const quote = replyTo;
+            setReply(null);
             userInput.style.height = 'auto';
 
             if (typeof window.recordTopicAndUser === 'function') window.recordTopicAndUser(currentUserName, text);
             else recordTopicAndUser(currentUserName, text);
 
-            appendMessage('user', text, currentUserName);
+            appendMessage('user', text, currentUserName, null, Date.now(), quote);
 
             if (PERSONAS[currentPersonaId].isGroup) {
-                personaHistories.group.push({ role: 'user', parts: [{ text }], displayText: text, senderName: currentUserName });
-                await playGroup(text, currentUserName);
+                personaHistories.group.push({ role: 'user', parts: [{ text }], displayText: text, senderName: currentUserName, quote, time: Date.now() });
+                await playGroup(quote ? `（回覆${quote.name}說的「${quote.text}」）${text}` : text, currentUserName);
             } else {
                 showTypingIndicator();
-                const reply = await callGeminiAPI(text, text, currentUserName);
+                const reply = await callGeminiAPI(quote ? `（回覆「${quote.name}」說的「${quote.text}」）${text}` : text, text, currentUserName, quote);
                 removeTypingIndicator();
                 appendMessage('model', reply);
             }
