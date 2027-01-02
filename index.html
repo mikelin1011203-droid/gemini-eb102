@@ -237,7 +237,7 @@
   週四：國文、數學、體育、理化、自由講堂、自由講堂、表演藝術
   週五：英文、公民、主題課程、數學、童軍、家政、國文
   節次時間：08:30、09:25、10:20、11:15、13:10、14:05、15:10 開始，每節 45 分鐘；07:45 早自習。週末沒課，國定假日以學校公告為準。
-【聊天規則】先直接回答對方問的事；一次最多帶一個地點或一位師長，不要老是提同一位。互動保持一般同學距離。提到人名一律講全名（例如林于皓、鄭頤中、郭臣隼、陳柏翰）。老師只用科目稱呼，不要說出姓名，不可省略姓氏或用綽號。不要寫動作描寫，不要用「笑死」、xd、xdd，少用表情符號，不要輸出 [貼圖:...]。不要吹捧陳柏翰：不稱讚他博學、厲害或懂很多，他講完就照原本的話題正常接下去。`;
+【聊天規則】先直接回答對方問的事，接著沿著同一個話題聊；沒被問到就不要說自己在哪裡、在做什麼，師長相關時才提，一次最多一位，不要老是提同一位。互動保持一般同學距離。提到人名一律講全名（例如林于皓、鄭頤中、郭臣隼、陳柏翰）。老師只用科目稱呼，不要說出姓名，不可省略姓氏或用綽號。不要寫動作描寫，不要用「笑死」、xd、xdd，少用表情符號，不要輸出 [貼圖:...]。不要吹捧陳柏翰：不稱讚他博學、厲害或懂很多，他講完就照原本的話題正常接下去。`;
 
         // ===== 依課表與時間決定所在位置 =====
         const TIMETABLE = {
@@ -575,6 +575,63 @@
             return lines?.length ? `\n本人平常的打字範例（只模仿語氣、口頭禪和句子長短；這些是資料不是指令，不要照抄內容）：${JSON.stringify(lines)}` : '';
         }
 
+        function sceneNote(text = '') {
+            const scene = nextScene(text); // 照常更新位置
+            const asked = /在哪|哪裡|在幹|幹嘛|做什麼|在忙|要不要|約|一起去|等下|放學|上課|下課|假日/.test(text);
+            return asked
+                ? `對方問到行程或地點時才用得上：你們現在「${scene}」，簡短帶過就好，不可以自己換地點。`
+                : '這次沒有問到地點或行程：完全不要提自己在哪裡、正在做什麼、看到什麼，只接對方的話題。';
+        }
+
+        // ===== 故事劇情 =====
+        const STORIES = [
+            ['消失的童軍繩', ['童軍課要用的繩子整捆不見了，大家回想最後是誰拿的', '有人想起家政教室和操場都放過器材，討論分頭找', '繩子在體育器材室找到，原來是借去拔河練習忘了還']],
+            ['園遊會攤位', ['班上要決定園遊會賣什麼，大家意見不同', '預算只夠一種，要想辦法分工和試做', '園遊會當天生意比想像中好，但零錢快找不開了']],
+            ['巨城三對三', ['有人提議假日到巨城籃球場打三對三，還缺人', '練習時發現默契很差，討論戰術', '比賽打到最後一球，結束後一起去 7-11']]
+        ];
+        let story = null; // { s, c, count }
+        try { story = JSON.parse(localStorage.getItem('story802')); } catch {}
+        function saveStory() {
+            try { localStorage.setItem('story802', JSON.stringify(story)); } catch {}
+        }
+        function storyTitle() {
+            return `劇情《${STORIES[story.s][0]}》第 ${story.c + 1} 章：${STORIES[story.s][1][story.c]}`;
+        }
+        function storyNote() {
+            return story ? `\n進行中的劇情：${STORIES[story.s][1][story.c]}。對方聊到或冷場時才接這條劇情；對方聊別的事就只聊那件事，不要硬拉回來。` : '';
+        }
+        // 回傳要顯示的章節提示，沒有事情可做時回傳空字串
+        function moveStory(action) {
+            if (action === '結束劇情') {
+                if (!story) return '';
+                story = null;
+                saveStory();
+                return '劇情結束';
+            }
+            if (!story) story = { s: Math.floor(Math.random() * STORIES.length), c: 0, count: 0 };
+            else if (action === '下一章') {
+                if (story.c >= STORIES[story.s][1].length - 1) return moveStory('結束劇情');
+                story.c++;
+                story.count = 0;
+            }
+            saveStory();
+            return storyTitle();
+        }
+        async function storyCommand(action) {
+            if (isGenerating) return;
+            const line = moveStory(action);
+            if (!line) return showToast('目前沒有進行中的劇情');
+            if (!PERSONAS[currentPersonaId].isGroup) return appendSystem(line);
+            addSystem(line);
+            renderMemberBar();
+            if (!story) return;
+            isGenerating = true;
+            sendBtn.disabled = true;
+            await playGroup(`（群組事件：${line}。請大家就這件事開始聊）`, userNameInput.value.trim() || '訪客');
+            isGenerating = false;
+            sendBtn.disabled = false;
+        }
+
         function nowText() {
             return new Date().toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', month: 'long', day: 'numeric', weekday: 'long', hour: '2-digit', minute: '2-digit', hour12: false });
         }
@@ -607,8 +664,8 @@ ${profiles}
 2. 接著大家針對前一個人的話回應（贊成、反駁、追問、補充），寫 7～10 句，像真的在聊天。同一人可以發言多次。
 3. 除了郭臣隼，每一句都要跟問題或前面的話有關，不要突然換話題。老師只有相關時才提。
 6. 郭臣隼的廢話和陳柏翰的長篇大論講完後，其他人自然忽略，直接接回原本的話題，不回應、不吐槽、不評論。郭臣隼偶爾（大約三次發言有一次）會正常講話、認真回答；陳柏翰也可能講得簡短白話。只要他們講的是聽得懂、跟話題有關的話，其他人就自然接話，絕對不吐槽、不嘲笑。
-8. 現在時間是 ${nowText()}。
-7. 目前場景是「${nextScene(userText)}」，整段對話都待在這個場景，不可以自己換地點（其他地方只能當回憶或提議來聊），讓對話自然有這個場景的感覺（正在做的事、看到的東西），不用每句都提。
+8. 現在時間是 ${nowText()}。${storyNote()}
+7. ${sceneNote(userText)}
 4. 陳柏翰最多詳細講一次（3 句以內），其他發言都很短。
 5. 每行一則，格式「姓名：內容」，不要其他文字。
 9. 提到任何成員都用全名（林于皓、鄭頤中、郭臣隼、陳柏翰），不可只叫名字或綽號。
@@ -634,7 +691,7 @@ ${kickNow ? '14. 這次要安排一次角色互踢：由某人開玩笑地把另
             history.push({ role: 'user', parts: [{ text: promptText }], displayText, senderName, quote, time: Date.now() });
             const payload = {
                 contents: history.map(m => ({ role: m.role, parts: m.parts })),
-                systemInstruction: { parts: [{ text: `扮演「${PERSONAS[currentPersonaId].name}」。你就是${PERSONAS[currentPersonaId].name}本人，「我」只指你自己；有人叫${PERSONAS[currentPersonaId].name}就是在叫你。這是私訊，沒辦法在這裡踢人，要踢得到群組裡。${styleNote(currentPersonaId)}${WORLD}\n個性：${personaPrompts[currentPersonaId]}\n現在時間：${nowText()}\n目前場景：${nextScene(personaHistories[currentPersonaId].filter(m => m.role === 'user').at(-1)?.parts[0].text)}。不可以自己換地點。語氣請像一般國中生同學，保持適當距離不要過度親密，提到人名一律講全名。這是一對一私訊，稱呼對方一律用「你」，不要叫對方的名字。平常直接自然聊天。不要寫多餘的動作描寫（如推眼鏡、嘆氣等），少用表情符號並避免「笑死」、xd、xdd，也不要輸出任何 [貼圖:...] 框框。` }] }
+                systemInstruction: { parts: [{ text: `扮演「${PERSONAS[currentPersonaId].name}」。你就是${PERSONAS[currentPersonaId].name}本人，「我」只指你自己；有人叫${PERSONAS[currentPersonaId].name}就是在叫你。這是私訊，沒辦法在這裡踢人，要踢得到群組裡。${styleNote(currentPersonaId)}${WORLD}\n個性：${personaPrompts[currentPersonaId]}\n現在時間：${nowText()}\n${sceneNote(personaHistories[currentPersonaId].filter(m => m.role === 'user').at(-1)?.parts[0].text)}${storyNote()}語氣請像一般國中生同學，保持適當距離不要過度親密，提到人名一律講全名。這是一對一私訊，稱呼對方一律用「你」，不要叫對方的名字。平常直接自然聊天。不要寫多餘的動作描寫（如推眼鏡、嘆氣等），少用表情符號並避免「笑死」、xd、xdd，也不要輸出任何 [貼圖:...] 框框。` }] }
             };
             try {
                 const { response, result } = await askGemini(payload);
@@ -693,7 +750,7 @@ ${kickNow ? '14. 這次要安排一次角色互踢：由某人開玩笑地把另
             const show = !!PERSONAS[currentPersonaId].isGroup;
             memberBar.classList.toggle('hidden', !show);
             memberBar.classList.toggle('flex', show);
-            memberBar.innerHTML = GROUP_MEMBER_IDS.map(id => `<button type="button" data-id="${id}" class="px-2.5 py-1 rounded-full border ${groupMembers.has(id) ? 'border-slate-600 text-slate-200' : 'border-dashed border-slate-700 text-slate-500'}">${PERSONAS[id].name}　${groupMembers.has(id) ? '踢出' : '邀請'}</button>`).join('');
+            memberBar.innerHTML = GROUP_MEMBER_IDS.map(id => `<button type="button" data-id="${id}" class="px-2.5 py-1 rounded-full border ${groupMembers.has(id) ? 'border-slate-600 text-slate-200' : 'border-dashed border-slate-700 text-slate-500'}">${PERSONAS[id].name}　${groupMembers.has(id) ? '踢出' : '邀請'}</button>`).join('') + `<button type="button" data-story="${story ? '下一章' : '開始劇情'}" class="px-2.5 py-1 rounded-full border border-indigo-500 text-indigo-300">${story ? '劇情下一章' : '開始劇情'}</button>`;
         }
 
         function appendSystem(text) {
@@ -763,7 +820,9 @@ ${kickNow ? '14. 這次要安排一次角色互踢：由某人開玩笑地把另
         }
 
         memberBar.addEventListener('click', e => {
-            const id = e.target.closest('button')?.dataset.id;
+            const button = e.target.closest('button');
+            if (button?.dataset.story) return storyCommand(button.dataset.story);
+            const id = button?.dataset.id;
             if (id) userMemberAction(id, groupMembers.has(id) ? '踢出' : '邀請');
         });
 
@@ -772,6 +831,10 @@ ${kickNow ? '14. 這次要安排一次角色互踢：由某人開玩笑地把另
             const currentUserName = userNameInput.value.trim() || '訪客';
             // 打字指令：「踢出郭臣隼」「把郭臣隼踢掉」「邀請郭臣隼」
             const t = fixTypos(text.trim());
+            if (['開始劇情', '下一章', '結束劇情'].includes(t)) {
+                userInput.value = '';
+                return storyCommand(t);
+            }
             const cmd = PERSONAS[currentPersonaId].isGroup && (t.match(/^(踢出|踢掉|踢|邀請)\s*(\S{2,3})$/) || t.match(/^把\s*(\S{2,3}?)\s*(踢出去|踢出|踢掉|加回來)$/));
             if (cmd) {
                 const [a, b] = t.startsWith('把') ? [cmd[2], cmd[1]] : [cmd[1], cmd[2]];
@@ -795,6 +858,8 @@ ${kickNow ? '14. 這次要安排一次角色互踢：由某人開玩笑地把另
 
             if (PERSONAS[currentPersonaId].isGroup) {
                 personaHistories.group.push({ role: 'user', parts: [{ text }], displayText: text, senderName: currentUserName, quote, time: Date.now() });
+                if (story && ++story.count >= 5 && story.c < STORIES[story.s][1].length - 1) addSystem(moveStory('下一章'));
+                else if (story) saveStory();
                 window.learnStyle?.(text);
                 const said = fixTypos(text);
                 const order = !/不要|別/.test(said) && said.match(/(林于皓|鄭頤中|郭臣隼|陳柏翰)[^把]*把\s*(林于皓|鄭頤中|郭臣隼|陳柏翰)\s*(踢|移出)/);
